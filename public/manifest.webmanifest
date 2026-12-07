@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Stream Preview",
+  "short_name": "Stream Preview",
+  "description": "Design transparent stream overlays and widgets in the browser, then edit them live in OBS.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#efeafd",
+  "theme_color": "#8b5cf6",
+  "categories": ["entertainment", "productivity", "utilities"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Admin studio", "short_name": "Studio", "url": "/admin", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -11,3 +11,8 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// PWA: register for the app and admin studio only. OBS overlay pages stay service-worker free.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !window.location.pathname.endsWith('/preview')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
