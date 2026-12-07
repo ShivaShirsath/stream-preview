@@ -266,7 +266,7 @@ a.hash:hover {
   padding: 8px 0 16px;
 }
 
-/* fork ribbon (top-right corner) */
+/* fork ribbon (top-right corner), GitHub colours: canvas-default dark #24292f, hover #32383f */
 .fork-ribbon {
   position: fixed;
   top: 0;
@@ -288,21 +288,20 @@ a.hash:hover {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 9px 0;
+  padding: 8px 0;
   font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   color: #fff;
-  background: linear-gradient(90deg, #6a45ff, #ff6fae);
-  box-shadow:
-    0 6px 18px rgba(106, 69, 255, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  border-top: 1px dashed rgba(255, 255, 255, 0.5);
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.5);
-  transition: filter 0.15s;
+  background: #24292f;
+  box-shadow: 0 4px 14px rgba(36, 41, 47, 0.45);
+  outline: 1px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -4px;
+  transition: background 0.15s;
 }
-.fork-ribbon:hover span {
-  filter: brightness(1.08);
+.fork-ribbon:hover span,
+.fork-ribbon:focus-visible span {
+  background: #32383f;
 }
 
 @media (max-width: 720px) {

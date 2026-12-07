@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import BgBlobs from '../components/BgBlobs';
+import ForkRibbon from '../components/ForkRibbon';
 import Logo from '../components/Logo';
 import { ENTER_ANIMATIONS, LOOP_ANIMATIONS, USERS } from '../lib/layers';
 import '../styles/admin.css';
@@ -40,19 +41,6 @@ const COMMITS = [
   ['766fbb6', '17:04', 'Keep chat batches in chronological order', 'A one-line fix to message ordering.'],
 ];
 
-function ForkRibbon() {
-  return (
-    <a className="fork-ribbon" href={`${REPO}/fork`} target="_blank" rel="noreferrer" aria-label="Fork this repository on GitHub">
-      <span>
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden fill="currentColor">
-          <path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z" />
-        </svg>
-        Fork me on GitHub
-      </span>
-    </a>
-  );
-}
-
 export default function Home() {
   const origin = window.location.origin;
 
@@ -63,7 +51,7 @@ export default function Home() {
   return (
     <div className="admin-app home">
       <BgBlobs />
-      <ForkRibbon />
+      <ForkRibbon repo={REPO} />
 
       <main className="home-main">
         <header className="hero">
