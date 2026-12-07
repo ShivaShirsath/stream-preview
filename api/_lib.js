@@ -1,0 +1,136 @@
+// Shared server helpers. Files prefixed with "_" are not exposed as routes by Vercel.
+import crypto from 'node:crypto';
+import { put, get } from '@vercel/blob';
+import { getCache } from '@vercel/functions';
+
+// Hardcoded admin accounts (server-side only; never shipped to the browser bundle).
+export const USERS = ['shiva', 'shakti', 'rohan'];
+const PASSWORD = 'YouTube@25';
+
+const SECRET =
+  process.env.AUTH_SECRET ||
+  crypto
+    .createHash('sha256')
+    .update('stream-preview:' + (process.env.BLOB_READ_WRITE_TOKEN || 'local-dev'))
+    .digest('hex');
+const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const MAX_CONFIG_BYTES = 900 * 1024;
+
+const safeEqual = (a, b) => {
+  const ba = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+};
+
+export function checkCredentials(username, password) {
+  const user = String(username || '').trim().toLowerCase();
+  if (!USERS.includes(user)) return null;
+  return safeEqual(password || '', PASSWORD) ? user : null;
+}
+
+const sign = (data) => crypto.createHmac('sha256', SECRET).update(data).digest('base64url');
+
+export function createToken(user) {
+  const payload = Buffer.from(
+    JSON.stringify({ u: user, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS }),
+  ).toString('base64url');
+  return `${payload}.${sign(payload)}`;
+}
+
+export function verifyToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig || !safeEqual(sig, sign(payload))) return null;
+  try {
+    const { u, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    if (!USERS.includes(u) || exp < Date.now() / 1000) return null;
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+export function userFromRequest(request) {
+  const header = request.headers.get('authorization') || '';
+  return verifyToken(header.startsWith('Bearer ') ? header.slice(7) : null);
+}
+
+export function json(data, init = {}) {
+  return Response.json(data, {
+    ...init,
+    headers: { 'cache-control': 'no-store', ...(init.headers || {}) },
+  });
+}
+
+export function defaultConfig() {
+  return {
+    version: 1,
+    updatedAt: 0,
+    canvas: { width: 1920, height: 1080 },
+    layers: [],
+  };
+}
+
+// ---- Storage: Vercel Blob (source of truth) + Vercel Runtime Cache (hot reads) ----
+const configPath = (user) => `config/${user}.json`;
+const cache = () => getCache({ namespace: 'stream-preview' });
+
+export async function readConfig(user, { fresh = false } = {}) {
+  const key = configPath(user);
+  if (!fresh) {
+    try {
+      const hit = await cache().get(key);
+      if (hit) return hit;
+    } catch {
+      /* cache unavailable: fall through to Blob */
+    }
+  }
+  // Consistent origin read; errors propagate so a transient failure never caches an empty overlay.
+  const res = await get(key, { access: 'public', useCache: false });
+  const config = res && res.statusCode === 200 ? await new Response(res.stream).json() : defaultConfig();
+  try {
+    await cache().set(key, config, { ttl: 60 * 60 * 24, tags: [`overlay-${user}`] });
+  } catch {
+    /* ignore */
+  }
+  return config;
+}
+
+export async function writeConfig(user, input) {
+  if (!input || typeof input !== 'object' || !Array.isArray(input.layers)) {
+    throw Object.assign(new Error('Invalid overlay config'), { status: 400 });
+  }
+  const config = {
+    version: 1,
+    updatedAt: Date.now(),
+    canvas: {
+      width: clampInt(input.canvas?.width, 320, 7680, 1920),
+      height: clampInt(input.canvas?.height, 240, 7680, 1080),
+    },
+    layers: input.layers.slice(0, 100),
+  };
+  const body = JSON.stringify(config);
+  if (Buffer.byteLength(body) > MAX_CONFIG_BYTES) {
+    throw Object.assign(new Error('Overlay is too large (keep pasted SVGs small or upload them as files)'), {
+      status: 413,
+    });
+  }
+  await put(configPath(user), body, {
+    access: 'public',
+    allowOverwrite: true,
+    addRandomSuffix: false,
+    contentType: 'application/json',
+    cacheControlMaxAge: 60,
+  });
+  try {
+    await cache().set(configPath(user), config, { ttl: 60 * 60 * 24, tags: [`overlay-${user}`] });
+  } catch {
+    /* ignore */
+  }
+  return config;
+}
+
+function clampInt(value, min, max, fallback) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
