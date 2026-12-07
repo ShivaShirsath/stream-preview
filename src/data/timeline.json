@@ -1,0 +1,121 @@
+{
+  "totals": {
+    "commits": 11,
+    "aiCommits": 11,
+    "insertions": 3909,
+    "firstAt": "2026-12-07T16:08:05+05:30",
+    "lastAt": "2026-12-07T17:29:57+05:30"
+  },
+  "commits": [
+    {
+      "hash": "f01f1d3",
+      "date": "2026-12-07T16:08:05+05:30",
+      "subject": "Scaffold Stream Preview (React + Vite) with Vercel config",
+      "summary": "",
+      "ai": true,
+      "files": 8,
+      "insertions": 85,
+      "deletions": 0
+    },
+    {
+      "hash": "a46cbff",
+      "date": "2026-12-07T16:08:05+05:30",
+      "subject": "Add API: login, per-user overlay config (Blob + Runtime Cache), uploads, YouTube chat proxy",
+      "summary": "",
+      "ai": true,
+      "files": 6,
+      "insertions": 294,
+      "deletions": 0
+    },
+    {
+      "hash": "6994474",
+      "date": "2026-12-07T16:08:05+05:30",
+      "subject": "Add overlay renderer, /:username/preview page and glass/clay admin studio",
+      "summary": "",
+      "ai": true,
+      "files": 12,
+      "insertions": 2362,
+      "deletions": 0
+    },
+    {
+      "hash": "c107cba",
+      "date": "2026-12-07T16:12:41+05:30",
+      "subject": "Fix vercel dev rewrites and guard admin load against clobbering edits",
+      "summary": "",
+      "ai": true,
+      "files": 3,
+      "insertions": 16,
+      "deletions": 3
+    },
+    {
+      "hash": "aaebd1b",
+      "date": "2026-12-07T16:26:06+05:30",
+      "subject": "Harden for long streams: shared YouTube chat poller and config read memo",
+      "summary": "One YouTube call per video per 10s shared by all overlays (~9k units / 5h)",
+      "ai": true,
+      "files": 6,
+      "insertions": 157,
+      "deletions": 72
+    },
+    {
+      "hash": "766fbb6",
+      "date": "2026-12-07T17:04:44+05:30",
+      "subject": "Keep chat batches in chronological order",
+      "summary": "",
+      "ai": true,
+      "files": 1,
+      "insertions": 1,
+      "deletions": 0
+    },
+    {
+      "hash": "3582013",
+      "date": "2026-12-07T17:29:35+05:30",
+      "subject": "Add animated logo, app icons and social preview image",
+      "summary": "public/logo.svg: stacked overlay layers + play button + pulsing live dot, animated with CSS inside the SVG (respects prefers-reduced-motion)",
+      "ai": true,
+      "files": 11,
+      "insertions": 110,
+      "deletions": 3
+    },
+    {
+      "hash": "0ca76a1",
+      "date": "2026-12-07T17:29:35+05:30",
+      "subject": "Make background blobs brighter and share them",
+      "summary": "Six saturated radial-gradient blobs (violet, pink, teal, amber, blue, magenta) instead of three pale ones",
+      "ai": true,
+      "files": 3,
+      "insertions": 85,
+      "deletions": 28
+    },
+    {
+      "hash": "ef7f247",
+      "date": "2026-12-07T17:29:35+05:30",
+      "subject": "Make the app and admin studio installable PWAs",
+      "summary": "manifest.webmanifest (Stream Preview, scope /) and admin.webmanifest (Stream Preview Studio, scope /admin); AdminRoot swaps the manifest link while mounted",
+      "ai": true,
+      "files": 7,
+      "insertions": 180,
+      "deletions": 4
+    },
+    {
+      "hash": "6aa7142",
+      "date": "2026-12-07T17:29:35+05:30",
+      "subject": "Add landing page at /",
+      "summary": "Project overview, how it works, widgets, architecture and an AI build timeline from git log",
+      "ai": true,
+      "files": 3,
+      "insertions": 590,
+      "deletions": 2
+    },
+    {
+      "hash": "088ee2d",
+      "date": "2026-12-07T17:29:57+05:30",
+      "subject": "Use GitHub colours for the fork ribbon",
+      "summary": "Ribbon background is GitHub's dark #24292f (hover #32383f) with the Octocat mark instead of the fork icon",
+      "ai": true,
+      "files": 3,
+      "insertions": 29,
+      "deletions": 28
+    }
+  ]
+}
