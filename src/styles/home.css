@@ -225,7 +225,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  gap: 8px;
+  padding: 10px;
 }
 .acc-item {
   flex: none;
@@ -233,9 +234,6 @@
   flex-direction: column;
   min-height: 0;
   border-radius: 20px;
-}
-.acc-item + .acc-item {
-  border-top: 1px solid rgba(255, 255, 255, 0.55);
 }
 /* The open section takes the remaining height and scrolls inside. */
 .acc-item.open {
@@ -257,17 +255,25 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: 20px;
   text-align: left;
-  transition: background 0.15s;
+  position: relative; /* hosts its GlassSurface canvas */
+  /* liquid glass pill: gentle swell on hover, press-in on click (springy) */
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.acc-heading button:hover,
+.acc-heading button:hover {
+  transform: scale(1.012);
+}
+.acc-heading button:active {
+  transform: scale(0.985);
+  transition-duration: 0.12s;
+}
 .acc-heading button:focus-visible {
-  background: rgba(255, 255, 255, 0.28);
-  outline: none;
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
 }
-.acc-item.open .acc-heading button {
-  background: rgba(255, 255, 255, 0.34);
+html:not(.has-webgl-glass) .acc-heading button {
+  background: rgba(255, 255, 255, 0.3);
 }
 .acc-icon {
   width: 40px;

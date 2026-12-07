@@ -186,7 +186,7 @@ export default function GlassScene() {
       ]),
     );
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let meta = new WeakMap(); // element -> { radius, tint, ctx }
+    let meta = new WeakMap(); // element -> { radius, ctx, tint }
 
     let dpr = 1;
     const resize = () => {
@@ -242,9 +242,10 @@ export default function GlassScene() {
         if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue; // off screen: keep last image
         let m = meta.get(el);
         if (!m) {
-          m = { radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, tint: parseTint(el), ctx: surface.getContext('2d') };
+          m = { radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, ctx: surface.getContext('2d') };
           meta.set(el, m);
         }
+        m.tint = parseTint(el); // read every frame: tint can follow state (e.g. open accordion)
         // Element resolution: screen dpr, shrunk only if the element is bigger than the buffer.
         const s = Math.min(dpr, bufW / w, bufH / h);
         const cw = Math.max(1, Math.round(w * s));

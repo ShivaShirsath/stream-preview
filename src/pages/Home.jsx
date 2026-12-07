@@ -193,7 +193,18 @@ function Accordion({ sections }) {
     return (
       <div key={s.id} className={`acc-item${isOpen ? ' open' : ''}`}>
         <h2 className="acc-heading">
-          <button id={btnId} type="button" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setOpen(isOpen ? null : s.id)}>
+          {/* Each header is a liquid glass pill; the open one gets a soft white tint */}
+          <button
+            id={btnId}
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={panelId}
+            onClick={() => setOpen(isOpen ? null : s.id)}
+            data-glass
+            data-glass-tint={isOpen ? '#ffffff' : undefined}
+            data-glass-tint-amount="0.22"
+          >
+            <GlassSurface />
             <span className="acc-icon" aria-hidden>
               {s.icon}
             </span>
