@@ -175,8 +175,15 @@ function ChatInspector({ layer, update }) {
   const set = (patch) => update({ chat: { ...chat, ...patch } });
   const id = parseYouTubeId(chat.video);
   const [apiKey, setApiKey] = useState(null);
+  const [upstream, setUpstream] = useState(10);
   useEffect(() => {
-    api.chatStatus().then((s) => setApiKey(s.apiKey), () => setApiKey(false));
+    api.chatStatus().then(
+      (s) => {
+        setApiKey(s.apiKey);
+        setUpstream(s.upstreamSeconds || 10);
+      },
+      () => setApiKey(false),
+    );
   }, []);
   return (
     <>
@@ -196,7 +203,7 @@ function ChatInspector({ layer, update }) {
         <>
           <div className={`info ${apiKey === false ? 'warn' : ''}`}>
             {apiKey === null && 'Checking server…'}
-            {apiKey === true && '✅ YouTube API key is configured on the server.'}
+            {apiKey === true && `✅ YouTube API key configured. The server calls YouTube at most every ${upstream}s per video (shared by all overlays), ≈ ${Math.round((5 * 3600) / upstream) * 5} of the 10,000 daily quota units per 5-hour stream.`}
             {apiKey === false && '⚠️ Needs a YouTube Data API v3 key set as YOUTUBE_API_KEY in Vercel env vars.'}
           </div>
           <Select
@@ -213,7 +220,7 @@ function ChatInspector({ layer, update }) {
             <Num label="Font size" value={chat.fontSize} onChange={(fontSize) => set({ fontSize })} min={10} max={60} />
             <Num label="Max messages" value={chat.maxMessages} onChange={(maxMessages) => set({ maxMessages })} min={1} max={50} />
             <Num label="Hide after (s, 0 = never)" value={chat.hideAfter} onChange={(hideAfter) => set({ hideAfter })} min={0} />
-            <Num label="Poll every (s)" value={chat.pollSeconds} onChange={(pollSeconds) => set({ pollSeconds })} min={3} max={60} />
+            <Num label="Refresh every (s)" value={chat.pollSeconds} onChange={(pollSeconds) => set({ pollSeconds })} min={3} max={60} />
           </div>
           <Toggle label="Show avatars" checked={chat.avatars} onChange={(avatars) => set({ avatars })} />
         </>

@@ -108,7 +108,7 @@ export function createLayer(type, canvas, count) {
           maxMessages: 12,
           avatars: true,
           hideAfter: 0,
-          pollSeconds: 6,
+          pollSeconds: 5,
           darkEmbed: true,
           liveInEditor: false,
         },

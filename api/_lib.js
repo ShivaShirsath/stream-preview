@@ -75,12 +75,22 @@ export function defaultConfig() {
 const configPath = (user) => `config/${user}.json`;
 const cache = () => getCache({ namespace: 'stream-preview' });
 
-export async function readConfig(user, { fresh = false } = {}) {
+// Per-instance memo: even if the Runtime Cache is evicted or paused, an instance reads Blob
+// at most once per MEMO_MS instead of on every overlay poll (protects the Blob op quota).
+const MEMO_MS = 3000;
+const memo = new Map();
+
+export async function readConfigWithSource(user, { fresh = false } = {}) {
   const key = configPath(user);
   if (!fresh) {
+    const m = memo.get(key);
+    if (m && Date.now() - m.at < MEMO_MS) return { config: m.config, source: 'memo' };
     try {
       const hit = await cache().get(key);
-      if (hit) return hit;
+      if (hit) {
+        memo.set(key, { config: hit, at: Date.now() });
+        return { config: hit, source: 'cache' };
+      }
     } catch {
       /* cache unavailable: fall through to Blob */
     }
@@ -88,12 +98,17 @@ export async function readConfig(user, { fresh = false } = {}) {
   // Consistent origin read; errors propagate so a transient failure never caches an empty overlay.
   const res = await get(key, { access: 'public', useCache: false });
   const config = res && res.statusCode === 200 ? await new Response(res.stream).json() : defaultConfig();
+  memo.set(key, { config, at: Date.now() });
   try {
     await cache().set(key, config, { ttl: 60 * 60 * 24, tags: [`overlay-${user}`] });
   } catch {
     /* ignore */
   }
-  return config;
+  return { config, source: 'blob' };
+}
+
+export async function readConfig(user, opts) {
+  return (await readConfigWithSource(user, opts)).config;
 }
 
 export async function writeConfig(user, input) {
@@ -122,6 +137,7 @@ export async function writeConfig(user, input) {
     contentType: 'application/json',
     cacheControlMaxAge: 60,
   });
+  memo.set(configPath(user), { config, at: Date.now() });
   try {
     await cache().set(configPath(user), config, { ttl: 60 * 60 * 24, tags: [`overlay-${user}`] });
   } catch {

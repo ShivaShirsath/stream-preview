@@ -50,39 +50,34 @@ function useLiveChat(videoId, chat, enabled) {
     if (!enabled || !videoId) return undefined;
     let stopped = false;
     let timer;
-    let chatId = '';
-    let pageToken = '';
     let first = true;
+    const seen = new Set();
     setMessages([]);
     setStatus('connecting');
 
+    // The server shares one YouTube poller per video, so this only reads the shared buffer.
     const poll = async () => {
+      const every = Math.max(3, Number(chat.pollSeconds) || 5) * 1000;
       try {
-        const data = await api.chat({ v: videoId, ...(chatId && { chatId }), ...(pageToken && { pageToken }) });
+        const data = await api.chat({ v: videoId });
         if (stopped) return;
-        chatId = data.chatId;
-        pageToken = data.nextPageToken || pageToken;
+        const fresh = data.messages.filter((m) => !seen.has(m.id));
+        fresh.forEach((m) => seen.add(m.id));
         // On first connect only show the most recent backlog.
-        const incoming = first ? data.messages.slice(-max) : data.messages;
+        const incoming = first ? fresh.slice(-max) : fresh;
         first = false;
         if (incoming.length) {
           const at = Date.now();
           setMessages((prev) => [...prev, ...incoming.map((m) => ({ ...m, at }))].slice(-max));
         }
-        setStatus('live');
-        const wait = Math.max(data.pollingIntervalMillis || 0, (Number(chat.pollSeconds) || 6) * 1000);
-        timer = setTimeout(poll, wait);
+        setStatus(data.warning || 'live');
+        timer = setTimeout(poll, every);
       } catch (err) {
         if (stopped) return;
         const code = err.data?.error || 'error';
         setStatus(code);
-        if (['missing_key', 'bad_video', 'liveChatEnded'].includes(code)) return; // nothing to retry
-        if (code === 'not_live' || code === 'liveChatNotFound') {
-          chatId = '';
-          pageToken = '';
-          first = true;
-        }
-        timer = setTimeout(poll, code === 'quotaExceeded' ? 5 * 60 * 1000 : 20000);
+        if (code === 'missing_key' || code === 'bad_video') return; // nothing to retry
+        timer = setTimeout(poll, Math.max(every, 10000));
       }
     };
     poll();
@@ -116,7 +111,8 @@ const STATUS_TEXT = {
   not_live: 'Waiting for the stream to go live…',
   bad_video: 'Invalid YouTube video URL / ID',
   liveChatEnded: 'Live chat has ended',
-  quotaExceeded: 'YouTube API quota exceeded — retrying later',
+  quotaExceeded: 'YouTube API daily quota used up — retrying every 5 min',
+  dailyLimitExceeded: 'YouTube API daily quota used up — retrying every 5 min',
   error: 'Chat connection problem — retrying…',
 };
 
