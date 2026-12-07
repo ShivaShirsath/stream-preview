@@ -49,7 +49,8 @@ const SECTIONS = [
     body: (
       <ol className="steps">
         {STEPS.map(([title, text], i) => (
-          <li key={title} className="clay step">
+          <li key={title} className="glass-card step" data-glass>
+            <GlassSurface />
             <span className="step-num">{i + 1}</span>
             <h3>{title}</h3>
             <p className="muted">{text}</p>
@@ -67,7 +68,8 @@ const SECTIONS = [
       <>
         <div className="grid-cards">
           {WIDGETS.map(([icon, title, text]) => (
-            <div key={title} className="clay feature">
+            <div key={title} className="glass-card feature" data-glass>
+              <GlassSurface />
               <span className="feature-icon">{icon}</span>
               <h3>{title}</h3>
               <p className="muted">{text}</p>
@@ -89,7 +91,8 @@ const SECTIONS = [
     body: (
       <div className="grid-cards">
         {STACK.map(([title, text]) => (
-          <div key={title} className="clay feature compact">
+          <div key={title} className="glass-card feature compact" data-glass>
+            <GlassSurface />
             <h3>{title}</h3>
             <p className="muted">{text}</p>
           </div>
