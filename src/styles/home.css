@@ -1,16 +1,13 @@
-/* Landing page (/). Builds on the glass/clay primitives in admin.css. */
+/* Landing page (/). Builds on the glass/clay primitives in admin.css.
+ * Layout: the page is exactly one screen (100dvh) and never scrolls; panels scroll inside.
+ *   ≥ 1000px wide: two columns (hero + access list | accordion of details)
+ *   <  1000px wide: one column that scrolls inside the viewport
+ */
 .admin-app.home {
-  overflow: visible;
-  overflow-x: clip;
-}
-.home-main {
-  position: relative;
-  z-index: 1;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 72px 24px 40px;
-  display: grid;
-  gap: 28px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 .home h1,
 .home h2,
@@ -18,111 +15,152 @@
   margin: 0;
   letter-spacing: -0.02em;
 }
-.home h2 {
-  font-size: 24px;
-  margin-bottom: 8px;
-}
-.home h3 {
-  font-size: 16px;
-}
 .home p {
   margin: 0;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 .home code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.88em;
-  background: rgba(124, 92, 255, 0.1);
+  font-size: 0.86em;
+  background: rgba(255, 255, 255, 0.6);
   padding: 2px 6px;
   border-radius: 6px;
   color: var(--ink);
+  white-space: nowrap;
+}
+/* No shadows anywhere on this page: depth comes from the liquid glass itself.
+ * Cards inside the glass are flat translucent platters, as in Apple's Liquid Glass. */
+.home .clay,
+.home .acc-icon {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.7);
 }
 
-/* hero */
-.hero {
-  text-align: center;
+/* ---------- shell ---------- */
+.home-shell {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vh, 32px) clamp(16px, 3vw, 36px);
   display: grid;
-  justify-items: center;
+  grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 36px);
+}
+.home-side {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.4vh, 24px);
+  /* Breathing room inside the scroll area (cancelled by the negative margin) so glass rims and
+   * the hover swell of liquid buttons never touch the clipping edge and get cropped. */
+  padding: 14px;
+  margin: -14px;
+  scrollbar-width: thin;
+}
+.home-details {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: clamp(28px, 5vh, 48px); /* clear the fork ribbon */
+}
+.details-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-left: 6px;
+}
+
+/* ---------- hero ---------- */
+.hero {
+  display: grid;
+  gap: clamp(8px, 1.4vh, 14px);
+}
+.hero-top {
+  display: flex;
+  align-items: center;
   gap: 14px;
-  padding: 24px 0 8px;
+}
+.hero-logo {
+  width: clamp(52px, 8vh, 72px);
+  height: clamp(52px, 8vh, 72px);
+  animation: hero-float 4s ease-in-out infinite;
+  filter: none;
+}
+@keyframes hero-float {
+  50% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
 }
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 .hero h1 {
-  font-size: clamp(40px, 7vw, 68px);
+  font-size: clamp(34px, min(5.4vh, 4.2vw), 58px);
   font-weight: 800;
-  background: linear-gradient(120deg, #6a45ff, #ff6fae);
+  line-height: 1.05;
+  background: linear-gradient(120deg, #6a45ff, #ff4f9a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  text-shadow: none;
 }
 .lede {
-  max-width: 620px;
-  font-size: 18px;
-  color: var(--muted);
+  font-size: clamp(14px, 1.9vh, 17px);
+  color: var(--ink);
+  opacity: 0.85;
 }
 .hero-cta {
-  justify-content: center;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
-/* cards */
-.home .card {
-  padding: 28px;
+/* ---------- glass slabs (drawn by GlassScene; transparent in the DOM) ---------- */
+.home .glass-slab {
+  border-radius: 28px;
 }
-.home .card > .muted {
-  max-width: 760px;
-}
-.grid-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-  margin-top: 18px;
-}
-.feature {
-  padding: 20px;
+.users-card {
+  padding: clamp(16px, 2.4vh, 24px);
   display: grid;
   gap: 8px;
-  align-content: start;
 }
-.feature-icon {
-  font-size: 28px;
+.home h2 {
+  font-size: 20px;
 }
-.feature p,
-.step p {
-  font-size: 14px;
+.users-card > .muted {
+  font-size: 13px;
 }
-.note {
-  margin-top: 18px !important;
-  font-size: 14px;
-}
-
-/* users */
 .user-list {
   list-style: none;
   padding: 0;
-  margin: 18px 0 0;
+  margin: 2px 0 0;
   display: grid;
-  gap: 12px;
 }
 .user-row {
   display: grid;
-  grid-template-columns: auto 110px 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 10px 4px;
+}
+.user-row + .user-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.6);
 }
 .avatar {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 12px;
   display: grid;
   place-items: center;
@@ -130,43 +168,172 @@
   color: #fff;
   background: linear-gradient(145deg, #ff8ac2, #7c5cff);
 }
+.user-meta {
+  display: grid;
+  min-width: 0;
+}
 .user-name {
   font-weight: 800;
-  font-size: 16px;
+  font-size: 15px;
 }
 .preview-link {
-  padding: 9px 14px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--violet);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
 }
 .preview-link:hover {
   text-decoration: underline;
 }
+.home-footer {
+  margin-top: auto;
+  font-size: 12px;
+  text-align: left;
+  padding-left: 4px;
+}
 
-/* steps */
+/* ---------- accordion ---------- */
+.accordion {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.acc-item {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 20px;
+}
+.acc-item + .acc-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+}
+/* The open section takes the remaining height and scrolls inside. */
+.acc-item.open {
+  flex: 1 1 auto;
+}
+.acc-heading {
+  font-size: inherit;
+}
+.acc-heading button {
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  text-align: left;
+  transition: background 0.15s;
+}
+.acc-heading button:hover,
+.acc-heading button:focus-visible {
+  background: rgba(255, 255, 255, 0.28);
+  outline: none;
+}
+.acc-item.open .acc-heading button {
+  background: rgba(255, 255, 255, 0.34);
+}
+.acc-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  border-radius: 13px;
+}
+.acc-title {
+  display: grid;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.acc-title small {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.acc-chevron {
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.25s;
+}
+.acc-item.open .acc-chevron {
+  transform: rotate(225deg) translateY(-3px);
+}
+.acc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px 20px; /* room for hover swell; nothing reaches the clip edge */
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  scrollbar-width: thin;
+  animation: acc-in 0.3s ease;
+}
+.acc-body[hidden] {
+  display: none;
+}
+@keyframes acc-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- section content ---------- */
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.feature,
+.step {
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.feature-icon {
+  font-size: 24px;
+}
+.feature h3,
+.step h3 {
+  font-size: 15px;
+}
+.feature p,
+.step p,
+.note {
+  font-size: 13.5px;
+}
 .steps {
   list-style: none;
   padding: 0;
-  margin: 18px 0 0;
+  margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
-.step {
-  padding: 20px;
-  display: grid;
-  gap: 8px;
-  align-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
 }
 .step-num {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 10px;
   display: grid;
   place-items: center;
@@ -174,42 +341,41 @@
   color: #fff;
   background: linear-gradient(145deg, #9a7dff, #6a45ff);
 }
-
-/* AI section */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 14px;
-  margin: 20px 0 8px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
 }
 .stat {
-  padding: 16px 18px;
+  padding: 14px 16px;
   display: grid;
   gap: 2px;
 }
 .stat b {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
   color: var(--violet);
 }
 .stat span {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 .timeline {
   list-style: none;
-  margin: 20px 0 0;
-  padding: 0 0 0 6px;
+  margin: 4px 0 0;
+  padding: 14px 16px;
   display: grid;
-  gap: 18px;
+  gap: 14px;
   position: relative;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 18px;
 }
 .timeline::before {
   content: '';
   position: absolute;
-  left: 11px;
-  top: 8px;
-  bottom: 8px;
+  left: 21px;
+  top: 22px;
+  bottom: 22px;
   width: 2px;
   background: linear-gradient(#a78bfa, #ff9fcd);
   border-radius: 2px;
@@ -217,7 +383,7 @@
 .timeline li {
   display: grid;
   grid-template-columns: 12px 1fr;
-  gap: 16px;
+  gap: 14px;
   position: relative;
 }
 .tl-dot {
@@ -230,49 +396,62 @@
 }
 .tl-head {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   font-size: 12px;
   margin-bottom: 2px;
 }
 .timeline h3 {
-  font-size: 15px;
+  font-size: 14px;
 }
 .timeline p {
-  font-size: 14px;
+  font-size: 13px;
 }
 .hash {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-weight: 700;
   color: var(--violet);
   text-decoration: none;
-  background: rgba(124, 92, 255, 0.1);
+  background: rgba(124, 92, 255, 0.12);
   padding: 1px 7px;
   border-radius: 6px;
 }
 a.hash:hover {
   text-decoration: underline;
 }
-
-.fork-card {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  justify-content: space-between;
+.ai-chip {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(90deg, #d97757, #c15f3c);
+  padding: 1px 7px;
+  border-radius: 999px;
 }
-.home-footer {
-  text-align: center;
-  font-size: 13px;
-  padding: 8px 0 16px;
+.run-own {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.run-steps {
+  margin: 0;
+  padding: 14px 16px 14px 34px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 18px;
+  justify-self: stretch;
 }
 
-/* fork ribbon (top-right corner), GitHub colours: canvas-default dark #24292f, hover #32383f */
+/* fork ribbon: compact "Fork me" band tucked into the top-right corner.
+ * GitHub colours: #24292f, hover #32383f. */
 .fork-ribbon {
   position: fixed;
   top: 0;
   right: 0;
-  width: 170px;
-  height: 170px;
+  width: 112px;
+  height: 112px;
   overflow: hidden;
   z-index: 50;
   pointer-events: none;
@@ -280,23 +459,21 @@ a.hash:hover {
 .fork-ribbon span {
   pointer-events: auto;
   position: absolute;
-  top: 42px;
-  right: -54px;
-  width: 240px;
+  top: 22px;
+  right: -44px;
+  width: 160px;
   transform: rotate(45deg);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 8px 0;
-  font-size: 13px;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.01em;
   color: #fff;
   background: #24292f;
-  box-shadow: 0 4px 14px rgba(36, 41, 47, 0.45);
-  outline: 1px dashed rgba(255, 255, 255, 0.55);
-  outline-offset: -4px;
+  outline: 1px dashed rgba(255, 255, 255, 0.5);
+  outline-offset: -3px;
   transition: background 0.15s;
 }
 .fork-ribbon:hover span,
@@ -304,45 +481,79 @@ a.hash:hover {
   background: #32383f;
 }
 
-@media (max-width: 720px) {
-  .home-main {
-    padding-top: 96px;
-  }
-  .user-row {
-    grid-template-columns: auto 1fr auto;
-  }
-  .preview-link {
-    grid-column: 1 / -1;
-    order: 4;
-  }
-  .fork-card {
+/* ---------- one column below 1000px: the shell scrolls, the page still doesn't ---------- */
+@media (max-width: 999px) {
+  .home-shell {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 28px;
+  }
+  .home-side {
+    flex: none; /* don't shrink inside the scrolling column */
+    min-height: auto;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+  .home-details {
+    padding-top: 0;
+    flex: none;
+  }
+  .accordion,
+  .acc-item.open {
+    flex: none;
+  }
+  .acc-body {
+    overflow: visible;
+  }
+  .home-footer {
+    text-align: center;
+  }
+  .hero {
+    padding-right: 64px; /* keep the title clear of the ribbon */
+  }
+}
+@media (max-width: 560px) {
+  .hero {
+    padding-right: 0;
+    padding-top: 24px;
+  }
+  .hero-cta .clay-btn {
+    flex: 1;
+  }
+  .acc-heading button {
+    padding: 12px;
+    gap: 10px;
+  }
+  .acc-title small {
+    display: none;
   }
   .fork-ribbon {
-    width: 130px;
-    height: 130px;
+    width: 92px;
+    height: 92px;
   }
   .fork-ribbon span {
-    top: 30px;
-    right: -66px;
+    top: 16px;
+    right: -40px;
+    width: 136px;
     font-size: 11px;
+    padding: 5px 0;
   }
 }
-
-.hero-logo {
-  width: 96px;
-  height: 96px;
-  animation: hero-float 4s ease-in-out infinite;
-  filter: drop-shadow(0 18px 30px rgba(124, 58, 237, 0.4));
-}
-@keyframes hero-float {
-  50% {
-    transform: translateY(-6px) rotate(-3deg);
+/* Short desktop windows: tighten the hero so everything still fits. */
+@media (min-width: 1000px) and (max-height: 720px) {
+  .lede {
+    display: none;
+  }
+  .users-card > .muted {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-logo {
+  .hero-logo,
+  .acc-body {
     animation: none;
   }
 }
