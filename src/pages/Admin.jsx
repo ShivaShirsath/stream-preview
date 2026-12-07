@@ -405,7 +405,10 @@ export default function Admin({ user, onLogout }) {
     const el = stageWrap.current;
     const fit = () => {
       const pad = 32;
-      setScale(Math.min((el.clientWidth - pad) / config.canvas.width, (el.clientHeight - pad) / config.canvas.height));
+      // Leave room for the hint line under the canvas so neither gets cropped by the panel.
+      const hint = el.querySelector('.stage-hint');
+      const hintH = hint && hint.offsetParent ? hint.offsetHeight + 14 : 0;
+      setScale(Math.min((el.clientWidth - pad) / config.canvas.width, (el.clientHeight - pad - hintH) / config.canvas.height));
     };
     fit();
     const ro = new ResizeObserver(fit);

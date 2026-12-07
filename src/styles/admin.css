@@ -762,21 +762,6 @@ select.clay-input {
   margin-bottom: 10px;
 }
 
-@media (max-width: 1100px) {
-  .admin {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto 60vh auto;
-    height: auto;
-    overflow: auto;
-  }
-  .admin-app {
-    overflow: auto;
-  }
-  .topbar {
-    flex-wrap: wrap;
-  }
-}
-
 /* ---------- WebGL liquid glass (see components/GlassScene.jsx) ----------
  * The fixed canvas paints the backdrop. Each [data-glass] element holds a .glass-surface canvas
  * that GlassScene fills with that element's glass, so the glass moves with the element (scroll,
@@ -876,4 +861,96 @@ html:not(.has-webgl-glass) .liquid-btn {
 }
 html:not(.has-webgl-glass) .liquid-btn.tinted {
   background: #7c5cff;
+}
+
+/* ---------- responsive studio ----------
+ *   > 1400px : layers | stage | inspector
+ *   ≤ 1400px : same, narrower side panels
+ *   ≤ 1100px : stage on top, layers + inspector side by side below; page scrolls
+ *   ≤  700px : one column; compact top bar
+ */
+.admin {
+  grid-template-areas:
+    'top top top'
+    'layers stage inspector';
+}
+.admin > .topbar {
+  grid-area: top;
+}
+.admin > .layers-panel {
+  grid-area: layers;
+}
+.admin > .stage-area {
+  grid-area: stage;
+}
+.admin > .inspector {
+  grid-area: inspector;
+}
+@media (max-width: 1400px) {
+  .admin {
+    grid-template-columns: 250px minmax(0, 1fr) 300px;
+    gap: 12px;
+    padding: 12px;
+  }
+}
+@media (max-width: 1100px) {
+  .admin-app {
+    overflow: visible;
+  }
+  .admin {
+    height: auto;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(300px, 56vh) auto;
+    grid-template-areas:
+      'top top'
+      'stage stage'
+      'layers inspector';
+  }
+  .topbar {
+    flex-wrap: wrap;
+  }
+  .url-pill {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .topbar-right {
+    margin-left: auto;
+  }
+}
+@media (max-width: 700px) {
+  .admin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(220px, 46vh) auto auto;
+    grid-template-areas:
+      'top'
+      'stage'
+      'layers'
+      'inspector';
+    gap: 10px;
+    padding: 10px;
+  }
+  .brand .muted,
+  .user-chip {
+    display: none;
+  }
+  .topbar {
+    gap: 10px;
+    padding: 10px;
+  }
+  .topbar-right {
+    gap: 6px;
+  }
+  .url-pill {
+    padding-left: 12px;
+  }
+  .url-pill code {
+    font-size: 11px;
+  }
+  .login-card {
+    padding: 28px 20px 24px;
+  }
+  .stage-hint {
+    display: none; /* keyboard shortcuts; not useful on phones and it costs canvas space */
+  }
 }
