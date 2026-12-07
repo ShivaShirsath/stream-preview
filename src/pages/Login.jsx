@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import GlassSurface from '../components/GlassSurface';
 import Logo from '../components/Logo';
 import { api, session } from '../lib/api';
 
@@ -25,7 +26,7 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="login-wrap">
-      <form className="glass login-card" onSubmit={submit}>
+      <form className="glass-slab login-card" data-glass onSubmit={submit}><GlassSurface />
         <Logo size={64} />
         <h1>Stream Preview</h1>
         <p className="muted">Sign in to manage your stream overlay</p>
@@ -38,7 +39,7 @@ export default function Login({ onLogin }) {
           <input className="clay-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
         </label>
         {error && <div className="alert">{error}</div>}
-        <button className="clay-btn primary block" disabled={busy || !username || !password}>
+        <button className="liquid-btn tinted block" data-glass data-glass-tint="#7c5cff" data-glass-tint-amount="0.62" disabled={busy || !username || !password}><GlassSurface />
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>

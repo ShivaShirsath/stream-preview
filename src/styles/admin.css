@@ -776,3 +776,104 @@ select.clay-input {
     flex-wrap: wrap;
   }
 }
+
+/* ---------- WebGL liquid glass (see components/GlassScene.jsx) ----------
+ * The fixed canvas paints the backdrop. Each [data-glass] element holds a .glass-surface canvas
+ * that GlassScene fills with that element's glass, so the glass moves with the element (scroll,
+ * overflow clipping, transforms) and the element itself stays fully transparent.
+ * Without WebGL, fall back to CSS frosted glass. */
+.glass-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+}
+.glass-slab {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border-radius: 24px;
+}
+[data-glass] {
+  isolation: isolate; /* keeps the glass canvas behind this element's own content */
+}
+.glass-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+html:not(.has-webgl-glass) .glass-slab {
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px) saturate(160%);
+  -webkit-backdrop-filter: blur(6px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 10px 40px rgba(76, 52, 160, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* ---------- liquid glass buttons (drawn by GlassScene; transparent in the DOM) ----------
+ * Capsules that respond like gel: they swell on hover and squish on press with a springy
+ * curve. GlassScene re-reads their rects every frame, so the glass morphs with them. */
+.liquid-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 11px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.liquid-btn:hover {
+  transform: scale(1.05);
+}
+.liquid-btn:active {
+  transform: scale(0.95);
+  transition-duration: 0.12s;
+}
+.liquid-btn:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 3px;
+}
+.liquid-btn.tinted {
+  color: #fff;
+}
+.liquid-btn.block {
+  width: 100%;
+  margin-top: 10px;
+}
+.liquid-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+.liquid-btn.sm {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+html:not(.has-webgl-glass) .liquid-btn {
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+html:not(.has-webgl-glass) .liquid-btn.tinted {
+  background: #7c5cff;
+}

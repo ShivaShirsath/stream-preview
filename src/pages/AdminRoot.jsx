@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import BgBlobs from '../components/BgBlobs';
+import GlassScene from '../components/GlassScene';
 import { session } from '../lib/api';
 import Admin from './Admin';
 import Login from './Login';
@@ -26,7 +26,8 @@ export default function AdminRoot() {
 
   return (
     <div className="admin-app">
-      <BgBlobs />
+      {/* WebGL backdrop; the login card is rendered as refractive glass */}
+      <GlassScene />
       {user ? <Admin user={user} onLogout={logout} /> : <Login onLogin={setUser} />}
     </div>
   );
