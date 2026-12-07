@@ -312,10 +312,15 @@ export default function Admin({ user, onLogout }) {
   const previewUrl = `${window.location.origin}/${user}/preview`;
 
   useEffect(() => {
+    let cancelled = false;
     api.loadMine().then(
-      (d) => setConfig(d.config),
-      (e) => (e.status === 401 ? onLogout() : setLoadError(e.message)),
+      // Never let a late load response clobber edits made since.
+      (d) => !cancelled && setConfig((prev) => prev ?? d.config),
+      (e) => !cancelled && (e.status === 401 ? onLogout() : setLoadError(e.message)),
     );
+    return () => {
+      cancelled = true;
+    };
   }, [onLogout]);
 
   const save = useCallback(async () => {
