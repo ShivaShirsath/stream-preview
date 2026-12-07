@@ -1,0 +1,139 @@
+export const USERS = ['shiva', 'shakti', 'rohan'];
+
+export const ENTER_ANIMATIONS = [
+  ['none', 'None'],
+  ['fade', 'Fade in'],
+  ['slide-up', 'Slide up'],
+  ['slide-down', 'Slide down'],
+  ['slide-left', 'Slide in from right'],
+  ['slide-right', 'Slide in from left'],
+  ['zoom', 'Zoom in'],
+  ['bounce-in', 'Bounce in'],
+  ['flip', 'Flip in'],
+];
+
+export const LOOP_ANIMATIONS = [
+  ['none', 'None'],
+  ['float', 'Float'],
+  ['pulse', 'Pulse'],
+  ['bounce', 'Bounce'],
+  ['wiggle', 'Wiggle'],
+  ['swing', 'Swing'],
+  ['spin', 'Spin'],
+  ['glow', 'Glow'],
+];
+
+export const CANVAS_PRESETS = [
+  [1920, 1080, '1080p · 16:9'],
+  [1280, 720, '720p · 16:9'],
+  [2560, 1440, '1440p · 16:9'],
+  [1080, 1920, 'Vertical · 9:16'],
+];
+
+export const FONTS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Bebas Neue', 'Montserrat', 'Arial', 'Georgia', 'Courier New'];
+
+export const LAYER_TYPES = {
+  image: { label: 'Image / GIF', icon: '🖼️' },
+  svg: { label: 'Animated SVG', icon: '✨' },
+  chat: { label: 'Live chat', icon: '💬' },
+  text: { label: 'Text', icon: '🔤' },
+};
+
+export const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop offset="0" stop-color="#ff3d6e"/><stop offset="1" stop-color="#ff8a3d"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .dot{animation:blink 1.2s ease-in-out infinite;transform-origin:45px 45px}
+    @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+  </style>
+  <rect x="4" y="4" width="232" height="82" rx="41" fill="url(#g)"/>
+  <circle class="dot" cx="45" cy="45" r="14" fill="#fff"/>
+  <text x="150" y="58" font-family="Arial Black,Arial,sans-serif" font-size="38" font-weight="900" fill="#fff" text-anchor="middle">LIVE</text>
+</svg>`;
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+export function createLayer(type, canvas, count) {
+  const base = {
+    id: uid(),
+    type,
+    name: `${LAYER_TYPES[type].label} ${count + 1}`,
+    visible: true,
+    x: 80,
+    y: 80,
+    w: 400,
+    h: 300,
+    rotation: 0,
+    opacity: 1,
+    radius: 0,
+    anim: { enter: 'fade', loop: 'none', duration: 0.8, delay: 0, loopDuration: 3 },
+  };
+  switch (type) {
+    case 'image':
+      return { ...base, src: '', fit: 'contain' };
+    case 'svg':
+      return { ...base, w: 320, h: 120, svg: SAMPLE_SVG, anim: { ...base.anim, enter: 'bounce-in' } };
+    case 'text':
+      return {
+        ...base,
+        y: canvas.height - 200,
+        w: 900,
+        h: 120,
+        text: 'Welcome to the stream!',
+        fontSize: 64,
+        color: '#ffffff',
+        weight: 800,
+        font: 'Plus Jakarta Sans',
+        align: 'left',
+        shadow: true,
+        bg: '',
+        anim: { ...base.anim, enter: 'slide-right' },
+      };
+    case 'chat':
+      return {
+        ...base,
+        x: canvas.width - 560,
+        y: 120,
+        w: 500,
+        h: Math.min(720, canvas.height - 200),
+        anim: { ...base.anim, enter: 'slide-left' },
+        chat: {
+          mode: 'api',
+          video: '',
+          theme: 'glass',
+          fontSize: 22,
+          maxMessages: 12,
+          avatars: true,
+          hideAfter: 0,
+          pollSeconds: 6,
+          darkEmbed: true,
+          liveInEditor: false,
+        },
+      };
+    default:
+      return base;
+  }
+}
+
+export function parseYouTubeId(input) {
+  if (!input) return null;
+  const s = String(input).trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  try {
+    const url = new URL(/^https?:\/\//.test(s) ? s : `https://${s}`);
+    const v = url.searchParams.get('v');
+    if (v && /^[\w-]{11}$/.test(v)) return v;
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (url.hostname.endsWith('youtu.be') && parts[0]) return parts[0].slice(0, 11);
+    const i = parts.findIndex((p) => ['live', 'embed', 'shorts', 'v'].includes(p));
+    if (i >= 0 && parts[i + 1] && /^[\w-]{11}/.test(parts[i + 1])) return parts[i + 1].slice(0, 11);
+  } catch {
+    /* not a URL */
+  }
+  return null;
+}
+
+export const svgToDataUri = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg || '')}`;

@@ -1,0 +1,414 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- transparent overlay page (OBS browser source) ---------- */
+html.overlay-mode,
+html.overlay-mode body,
+html.overlay-mode #root {
+  background: transparent !important;
+  overflow: hidden;
+}
+.overlay-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.overlay-error {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  font: 600 14px system-ui, sans-serif;
+  color: #fff;
+  background: rgba(200, 30, 60, 0.8);
+  padding: 6px 12px;
+  border-radius: 10px;
+}
+
+/* ---------- stage ---------- */
+.stage {
+  position: relative;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+.layer {
+  position: absolute;
+}
+.fill {
+  width: 100%;
+  height: 100%;
+}
+.layer-media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.layer-text {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  line-height: 1.15;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.layer-text.shadow {
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.55),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.layer-empty {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font: 600 22px/1.3 system-ui, sans-serif;
+  color: rgba(80, 60, 140, 0.8);
+  background: rgba(255, 255, 255, 0.55);
+  border: 3px dashed rgba(120, 90, 220, 0.5);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+/* ---------- entrance animations ---------- */
+[class*='anim-enter-'] {
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-enter-fade {
+  animation-name: enter-fade;
+}
+.anim-enter-slide-up {
+  animation-name: enter-slide-up;
+}
+.anim-enter-slide-down {
+  animation-name: enter-slide-down;
+}
+.anim-enter-slide-left {
+  animation-name: enter-slide-left;
+}
+.anim-enter-slide-right {
+  animation-name: enter-slide-right;
+}
+.anim-enter-zoom {
+  animation-name: enter-zoom;
+}
+.anim-enter-bounce-in {
+  animation-name: enter-bounce;
+  animation-timing-function: ease-out;
+}
+.anim-enter-flip {
+  animation-name: enter-flip;
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes enter-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(80px);
+  }
+}
+@keyframes enter-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-80px);
+  }
+}
+@keyframes enter-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(120px);
+  }
+}
+@keyframes enter-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(-120px);
+  }
+}
+@keyframes enter-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes enter-bounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes enter-flip {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateY(90deg);
+  }
+}
+
+/* ---------- loop animations ---------- */
+[class*='anim-loop-'] {
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+.anim-loop-none {
+  animation: none;
+}
+.anim-loop-float {
+  animation-name: loop-float;
+}
+.anim-loop-pulse {
+  animation-name: loop-pulse;
+}
+.anim-loop-bounce {
+  animation-name: loop-bounce;
+}
+.anim-loop-wiggle {
+  animation-name: loop-wiggle;
+}
+.anim-loop-swing {
+  animation-name: loop-swing;
+  transform-origin: top center;
+}
+.anim-loop-spin {
+  animation-name: loop-spin;
+  animation-timing-function: linear;
+}
+.anim-loop-glow {
+  animation-name: loop-glow;
+}
+@keyframes loop-float {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes loop-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes loop-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-28px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes loop-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes loop-swing {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes loop-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes loop-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.85));
+  }
+}
+
+/* ---------- chat ---------- */
+.chat {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-size: var(--chat-font, 22px);
+  color: #fff;
+}
+.chat-embed {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #0f0f0f;
+}
+.chat-placeholder {
+  display: grid;
+  place-items: center;
+  background: rgba(15, 15, 15, 0.85);
+  font-weight: 600;
+  text-align: center;
+  padding: 1em;
+}
+.chat-list {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.4em;
+  padding: 0.4em;
+}
+.chat-note {
+  align-self: center;
+  font-size: 0.75em;
+  font-weight: 600;
+  padding: 0.4em 0.9em;
+  border-radius: 999px;
+  background: rgba(20, 12, 50, 0.7);
+}
+.chat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+  padding: 0.5em 0.75em;
+  animation: chat-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    opacity 0.6s,
+    transform 0.6s;
+  flex-shrink: 0;
+}
+.chat-msg.fading {
+  opacity: 0;
+  transform: translateX(-20px);
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+.chat-avatar {
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+.chat-avatar.fallback {
+  display: grid;
+  place-items: center;
+  font-size: 0.8em;
+  width: 2em;
+  height: 2em;
+  font-weight: 800;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+}
+.chat-body {
+  min-width: 0;
+  line-height: 1.3;
+}
+.chat-author {
+  font-weight: 800;
+  margin-right: 0.45em;
+  color: #c4b5fd;
+}
+.chat-msg.owner .chat-author {
+  color: #fde047;
+}
+.chat-msg.mod .chat-author {
+  color: #60a5fa;
+}
+.chat-msg.member .chat-author {
+  color: #4ade80;
+}
+.chat-badge {
+  font-style: normal;
+  font-size: 0.55em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+  margin-left: 0.5em;
+  padding: 0.2em 0.5em;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.chat-badge.amount {
+  background: #fff;
+  color: #b91c1c;
+}
+.chat-text {
+  word-break: break-word;
+}
+
+.chat-glass .chat-msg {
+  background: rgba(18, 12, 40, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 0.8em;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.chat-glass .chat-msg.super {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.85), rgba(249, 115, 22, 0.85));
+}
+.chat-bubble .chat-msg {
+  background: linear-gradient(145deg, #a78bfa, #7c3aed);
+  border-radius: 1.2em;
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.35),
+    inset -4px -4px 8px rgba(60, 20, 120, 0.4),
+    0 8px 18px rgba(60, 20, 120, 0.35);
+}
+.chat-bubble .chat-author {
+  color: #fef9c3;
+}
+.chat-bubble .chat-msg.super {
+  background: linear-gradient(145deg, #fb7185, #e11d48);
+}
+.chat-minimal .chat-msg {
+  padding: 0.15em 0.3em;
+  text-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.8),
+    0 0 12px rgba(0, 0, 0, 0.5);
+}
+.chat-minimal .chat-msg.super .chat-text {
+  color: #fca5a5;
+}

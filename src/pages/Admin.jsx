@@ -1,0 +1,581 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { upload } from '@vercel/blob/client';
+import OverlayStage from '../components/OverlayStage';
+import { api, session } from '../lib/api';
+import {
+  CANVAS_PRESETS,
+  ENTER_ANIMATIONS,
+  FONTS,
+  LAYER_TYPES,
+  LOOP_ANIMATIONS,
+  createLayer,
+  parseYouTubeId,
+} from '../lib/layers';
+
+const SAVE_DEBOUNCE_MS = 1200;
+
+/* ---------- small form controls ---------- */
+function Field({ label, children, hint }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+      {hint && <small className="muted">{hint}</small>}
+    </label>
+  );
+}
+function Num({ label, value, onChange, min, max, step = 1 }) {
+  return (
+    <Field label={label}>
+      <input
+        className="clay-input"
+        type="number"
+        value={value ?? 0}
+        min={min}
+        max={max}
+        step={step}
+        onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+      />
+    </Field>
+  );
+}
+function Select({ label, value, onChange, options }) {
+  return (
+    <Field label={label}>
+      <select className="clay-input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([v, t]) => (
+          <option key={v} value={v}>
+            {t}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+function Toggle({ label, checked, onChange }) {
+  return (
+    <label className="toggle">
+      <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className="toggle-track">
+        <span className="toggle-thumb" />
+      </span>
+      <span>{label}</span>
+    </label>
+  );
+}
+function Range({ label, value, onChange, min, max, step, format = (v) => v }) {
+  return (
+    <Field label={`${label} · ${format(value)}`}>
+      <input className="range" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </Field>
+  );
+}
+
+/* ---------- inspector ---------- */
+function ImageInspector({ layer, update, user }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const onFile = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const safe = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+      const blob = await upload(`assets/${user}/${safe}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+        clientPayload: session.token,
+        contentType: file.type,
+      });
+      update({ src: blob.url });
+    } catch (e) {
+      setErr(e.message || 'Upload failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Field label="Image URL" hint="PNG, transparent PNG/WebP, GIF, APNG, animated WebP or SVG">
+        <input className="clay-input" value={layer.src} placeholder="https://…" onChange={(e) => update({ src: e.target.value.trim() })} />
+      </Field>
+      <label className={`clay-btn block ${busy ? 'busy' : ''}`}>
+        {busy ? 'Uploading…' : '⬆️ Upload file'}
+        <input hidden type="file" accept="image/*,.svg,.gif,.apng,.webp" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
+      </label>
+      {err && <div className="alert">{err}</div>}
+      <Select
+        label="Fit"
+        value={layer.fit}
+        onChange={(fit) => update({ fit })}
+        options={[
+          ['contain', 'Contain'],
+          ['cover', 'Cover (crop)'],
+          ['fill', 'Stretch'],
+        ]}
+      />
+    </>
+  );
+}
+
+function SvgInspector({ layer, update }) {
+  const onFile = (file) => file && file.text().then((svg) => update({ svg }));
+  return (
+    <>
+      <Field label="SVG code" hint="CSS & SMIL animations play. Scripts are ignored for safety.">
+        <textarea className="clay-input code" rows={9} value={layer.svg} onChange={(e) => update({ svg: e.target.value })} spellCheck={false} />
+      </Field>
+      <label className="clay-btn block">
+        📄 Load .svg file
+        <input hidden type="file" accept=".svg,image/svg+xml" onChange={(e) => onFile(e.target.files?.[0])} />
+      </label>
+    </>
+  );
+}
+
+function TextInspector({ layer, update }) {
+  return (
+    <>
+      <Field label="Text">
+        <textarea className="clay-input" rows={3} value={layer.text} onChange={(e) => update({ text: e.target.value })} />
+      </Field>
+      <div className="grid-2">
+        <Num label="Font size" value={layer.fontSize} onChange={(fontSize) => update({ fontSize })} min={8} />
+        <Select
+          label="Weight"
+          value={String(layer.weight)}
+          onChange={(w) => update({ weight: Number(w) })}
+          options={[400, 500, 600, 700, 800, 900].map((w) => [String(w), String(w)])}
+        />
+      </div>
+      <Select label="Font" value={layer.font} onChange={(font) => update({ font })} options={FONTS.map((f) => [f, f])} />
+      <div className="grid-2">
+        <Field label="Color">
+          <input className="clay-input color" type="color" value={layer.color} onChange={(e) => update({ color: e.target.value })} />
+        </Field>
+        <Select
+          label="Align"
+          value={layer.align}
+          onChange={(align) => update({ align })}
+          options={[
+            ['left', 'Left'],
+            ['center', 'Center'],
+            ['right', 'Right'],
+          ]}
+        />
+      </div>
+      <Toggle label="Text shadow" checked={layer.shadow} onChange={(shadow) => update({ shadow })} />
+      <Toggle label="Background pill" checked={!!layer.bg} onChange={(on) => update({ bg: on ? 'rgba(15,10,40,0.55)' : '' })} />
+    </>
+  );
+}
+
+function ChatInspector({ layer, update }) {
+  const chat = layer.chat;
+  const set = (patch) => update({ chat: { ...chat, ...patch } });
+  const id = parseYouTubeId(chat.video);
+  const [apiKey, setApiKey] = useState(null);
+  useEffect(() => {
+    api.chatStatus().then((s) => setApiKey(s.apiKey), () => setApiKey(false));
+  }, []);
+  return (
+    <>
+      <Field label="YouTube live video URL or ID" hint={chat.video ? (id ? `✅ Video ID: ${id}` : '⚠️ Could not find a video ID') : 'e.g. https://youtube.com/live/abc123XYZ00'}>
+        <input className="clay-input" value={chat.video} placeholder="https://www.youtube.com/watch?v=…" onChange={(e) => set({ video: e.target.value })} />
+      </Field>
+      <Select
+        label="Chat source"
+        value={chat.mode}
+        onChange={(mode) => set({ mode })}
+        options={[
+          ['api', 'Styled & transparent (YouTube API)'],
+          ['embed', 'YouTube chat embed (no setup)'],
+        ]}
+      />
+      {chat.mode === 'api' ? (
+        <>
+          <div className={`info ${apiKey === false ? 'warn' : ''}`}>
+            {apiKey === null && 'Checking server…'}
+            {apiKey === true && '✅ YouTube API key is configured on the server.'}
+            {apiKey === false && '⚠️ Needs a YouTube Data API v3 key set as YOUTUBE_API_KEY in Vercel env vars.'}
+          </div>
+          <Select
+            label="Theme"
+            value={chat.theme}
+            onChange={(theme) => set({ theme })}
+            options={[
+              ['glass', 'Glass cards'],
+              ['bubble', 'Clay bubbles'],
+              ['minimal', 'Minimal (text only)'],
+            ]}
+          />
+          <div className="grid-2">
+            <Num label="Font size" value={chat.fontSize} onChange={(fontSize) => set({ fontSize })} min={10} max={60} />
+            <Num label="Max messages" value={chat.maxMessages} onChange={(maxMessages) => set({ maxMessages })} min={1} max={50} />
+            <Num label="Hide after (s, 0 = never)" value={chat.hideAfter} onChange={(hideAfter) => set({ hideAfter })} min={0} />
+            <Num label="Poll every (s)" value={chat.pollSeconds} onChange={(pollSeconds) => set({ pollSeconds })} min={3} max={60} />
+          </div>
+          <Toggle label="Show avatars" checked={chat.avatars} onChange={(avatars) => set({ avatars })} />
+        </>
+      ) : (
+        <>
+          <div className="info">YouTube’s own chat box in an iframe. Works without an API key, but it can’t be restyled or made transparent.</div>
+          <Toggle label="Dark theme" checked={chat.darkEmbed} onChange={(darkEmbed) => set({ darkEmbed })} />
+        </>
+      )}
+      <Toggle label="Show live chat in editor (uses API quota)" checked={chat.liveInEditor} onChange={(liveInEditor) => set({ liveInEditor })} />
+    </>
+  );
+}
+
+function Inspector({ layer, update, user, canvas }) {
+  if (!layer)
+    return (
+      <div className="empty-inspector">
+        <div className="clay big-emoji">🎛️</div>
+        <p>Select a layer on the canvas or in the list to edit it.</p>
+      </div>
+    );
+  const anim = layer.anim || {};
+  const setAnim = (patch) => update({ anim: { ...anim, ...patch } });
+  const center = (axis) =>
+    axis === 'x' ? update({ x: Math.round((canvas.width - layer.w) / 2) }) : update({ y: Math.round((canvas.height - layer.h) / 2) });
+  return (
+    <div className="inspector-scroll">
+      <section className="panel-section">
+        <h3>
+          {LAYER_TYPES[layer.type].icon} {LAYER_TYPES[layer.type].label}
+        </h3>
+        <Field label="Layer name">
+          <input className="clay-input" value={layer.name} onChange={(e) => update({ name: e.target.value })} />
+        </Field>
+        <Toggle label="Visible on stream" checked={layer.visible} onChange={(visible) => update({ visible })} />
+      </section>
+
+      <section className="panel-section">
+        <h4>Content</h4>
+        {layer.type === 'image' && <ImageInspector layer={layer} update={update} user={user} />}
+        {layer.type === 'svg' && <SvgInspector layer={layer} update={update} />}
+        {layer.type === 'text' && <TextInspector layer={layer} update={update} />}
+        {layer.type === 'chat' && <ChatInspector layer={layer} update={update} />}
+      </section>
+
+      <section className="panel-section">
+        <h4>Position & size</h4>
+        <div className="grid-2">
+          <Num label="X" value={layer.x} onChange={(x) => update({ x })} />
+          <Num label="Y" value={layer.y} onChange={(y) => update({ y })} />
+          <Num label="Width" value={layer.w} onChange={(w) => update({ w: Math.max(20, w) })} min={20} />
+          <Num label="Height" value={layer.h} onChange={(h) => update({ h: Math.max(20, h) })} min={20} />
+        </div>
+        <div className="btn-row">
+          <button className="clay-btn sm" onClick={() => center('x')}>
+            ↔ Center X
+          </button>
+          <button className="clay-btn sm" onClick={() => center('y')}>
+            ↕ Center Y
+          </button>
+        </div>
+        <Range label="Opacity" value={layer.opacity} min={0} max={1} step={0.05} onChange={(opacity) => update({ opacity })} format={(v) => `${Math.round(v * 100)}%`} />
+        <Range label="Rotation" value={layer.rotation} min={-180} max={180} step={1} onChange={(rotation) => update({ rotation })} format={(v) => `${v}°`} />
+        <Range label="Corner radius" value={layer.radius} min={0} max={200} step={1} onChange={(radius) => update({ radius })} format={(v) => `${v}px`} />
+      </section>
+
+      <section className="panel-section">
+        <h4>Animation</h4>
+        <Select label="Entrance" value={anim.enter} onChange={(enter) => setAnim({ enter })} options={ENTER_ANIMATIONS} />
+        <div className="grid-2">
+          <Num label="Duration (s)" value={anim.duration} step={0.1} min={0} onChange={(duration) => setAnim({ duration })} />
+          <Num label="Delay (s)" value={anim.delay} step={0.1} min={0} onChange={(delay) => setAnim({ delay })} />
+        </div>
+        <Select label="Loop" value={anim.loop} onChange={(loop) => setAnim({ loop })} options={LOOP_ANIMATIONS} />
+        <Num label="Loop speed (s per cycle)" value={anim.loopDuration} step={0.1} min={0.2} onChange={(loopDuration) => setAnim({ loopDuration })} />
+      </section>
+    </div>
+  );
+}
+
+/* ---------- main admin ---------- */
+export default function Admin({ user, onLogout }) {
+  const [config, setConfig] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [saveState, setSaveState] = useState('saved');
+  const [saveError, setSaveError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [scale, setScale] = useState(0.4);
+  const stageWrap = useRef(null);
+  const dirty = useRef(false);
+  const saveTimer = useRef(null);
+  const latest = useRef(null);
+
+  const previewUrl = `${window.location.origin}/${user}/preview`;
+
+  useEffect(() => {
+    api.loadMine().then(
+      (d) => setConfig(d.config),
+      (e) => (e.status === 401 ? onLogout() : setLoadError(e.message)),
+    );
+  }, [onLogout]);
+
+  const save = useCallback(async () => {
+    clearTimeout(saveTimer.current);
+    if (!latest.current) return;
+    dirty.current = false;
+    setSaveState('saving');
+    try {
+      await api.saveMine(latest.current);
+      if (!dirty.current) setSaveState('saved');
+      setSaveError('');
+    } catch (e) {
+      if (e.status === 401) return onLogout();
+      dirty.current = true;
+      setSaveState('error');
+      setSaveError(e.message);
+    }
+  }, [onLogout]);
+
+  // Apply a change locally and schedule a debounced save.
+  const change = useCallback(
+    (fn) => {
+      setConfig((prev) => {
+        const next = fn(prev);
+        latest.current = next;
+        return next;
+      });
+      dirty.current = true;
+      setSaveState('dirty');
+      clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(save, SAVE_DEBOUNCE_MS);
+    },
+    [save],
+  );
+
+  const updateLayer = useCallback(
+    (id, patch) => change((c) => ({ ...c, layers: c.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
+    [change],
+  );
+
+  const addLayer = (type) => {
+    const layer = createLayer(type, config.canvas, config.layers.filter((l) => l.type === type).length);
+    change((c) => ({ ...c, layers: [...c.layers, layer] }));
+    setSelectedId(layer.id);
+  };
+  const removeLayer = (id) => {
+    change((c) => ({ ...c, layers: c.layers.filter((l) => l.id !== id) }));
+    if (selectedId === id) setSelectedId(null);
+  };
+  const duplicateLayer = (id) => {
+    const src = config.layers.find((l) => l.id === id);
+    const copy = { ...structuredClone(src), id: Math.random().toString(36).slice(2, 10), name: `${src.name} copy`, x: src.x + 30, y: src.y + 30 };
+    change((c) => {
+      const i = c.layers.findIndex((l) => l.id === id);
+      const layers = [...c.layers];
+      layers.splice(i + 1, 0, copy);
+      return { ...c, layers };
+    });
+    setSelectedId(copy.id);
+  };
+  const moveLayer = (id, dir) =>
+    change((c) => {
+      const i = c.layers.findIndex((l) => l.id === id);
+      const j = i + dir;
+      if (j < 0 || j >= c.layers.length) return c;
+      const layers = [...c.layers];
+      [layers[i], layers[j]] = [layers[j], layers[i]];
+      return { ...c, layers };
+    });
+
+  // Fit the stage into the available space.
+  useLayoutEffect(() => {
+    if (!config || !stageWrap.current) return undefined;
+    const el = stageWrap.current;
+    const fit = () => {
+      const pad = 32;
+      setScale(Math.min((el.clientWidth - pad) / config.canvas.width, (el.clientHeight - pad) / config.canvas.height));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [config?.canvas.width, config?.canvas.height, !!config]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keyboard: arrows nudge, Delete removes, Ctrl/Cmd+S saves now.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        save();
+        return;
+      }
+      const tag = document.activeElement?.tagName;
+      if (!selectedId || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+      const step = e.shiftKey ? 10 : 1;
+      const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (delta) {
+        e.preventDefault();
+        change((c) => ({
+          ...c,
+          layers: c.layers.map((l) => (l.id === selectedId ? { ...l, x: l.x + delta[0], y: l.y + delta[1] } : l)),
+        }));
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        removeLayer(selectedId);
+      } else if (e.key === 'Escape') setSelectedId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  useEffect(() => {
+    const warn = (e) => {
+      if (dirty.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+
+  const copyUrl = async () => {
+    await navigator.clipboard.writeText(previewUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  if (loadError)
+    return (
+      <div className="login-wrap">
+        <div className="glass login-card">
+          <h2>Couldn’t load your overlay</h2>
+          <p className="muted">{loadError}</p>
+          <button className="clay-btn primary" onClick={() => window.location.reload()}>
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  if (!config) return <div className="loading">Loading your overlay…</div>;
+
+  const selected = config.layers.find((l) => l.id === selectedId);
+  const statusText = { saved: 'All changes saved', dirty: 'Unsaved changes…', saving: 'Saving…', error: `Save failed: ${saveError}` }[saveState];
+
+  return (
+    <div className="admin">
+      <header className="topbar glass">
+        <div className="brand">
+          <div className="brand-mark clay sm">▶</div>
+          <div>
+            <strong>Stream Preview</strong>
+            <span className="muted">Overlay studio</span>
+          </div>
+        </div>
+        <div className="url-pill clay-inset" title={previewUrl}>
+          <span className="dot live" />
+          <code>{previewUrl}</code>
+          <button className="clay-btn sm" onClick={copyUrl}>
+            {copied ? '✓ Copied' : 'Copy'}
+          </button>
+          <a className="clay-btn sm primary" href={previewUrl} target="_blank" rel="noreferrer">
+            Open ↗
+          </a>
+        </div>
+        <div className="topbar-right">
+          <span className={`save-status ${saveState}`}>
+            <span className="dot" /> {statusText}
+          </span>
+          {saveState === 'error' && (
+            <button className="clay-btn sm" onClick={save}>
+              Retry
+            </button>
+          )}
+          <span className="user-chip clay">👤 {user}</span>
+          <button className="clay-btn sm" onClick={onLogout}>
+            Log out
+          </button>
+        </div>
+      </header>
+
+      <aside className="panel layers-panel glass">
+        <section className="panel-section">
+          <h3>Add layer</h3>
+          <div className="add-grid">
+            {Object.entries(LAYER_TYPES).map(([type, t]) => (
+              <button key={type} className="clay-tile" onClick={() => addLayer(type)}>
+                <span className="tile-icon">{t.icon}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="panel-section grow">
+          <h3>Layers</h3>
+          {!config.layers.length && <p className="muted">No layers yet — add one above.</p>}
+          <ul className="layer-list">
+            {[...config.layers].reverse().map((l) => (
+              <li key={l.id} className={`layer-item clay-card ${l.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(l.id)}>
+                <button
+                  className={`eye ${l.visible ? '' : 'off'}`}
+                  title={l.visible ? 'Hide' : 'Show'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updateLayer(l.id, { visible: !l.visible });
+                  }}
+                >
+                  {l.visible ? '👁' : '🚫'}
+                </button>
+                <span className="layer-icon">{LAYER_TYPES[l.type].icon}</span>
+                <span className="layer-name">{l.name}</span>
+                <span className="layer-actions" onClick={(e) => e.stopPropagation()}>
+                  <button title="Bring forward" onClick={() => moveLayer(l.id, 1)}>
+                    ▲
+                  </button>
+                  <button title="Send backward" onClick={() => moveLayer(l.id, -1)}>
+                    ▼
+                  </button>
+                  <button title="Duplicate" onClick={() => duplicateLayer(l.id)}>
+                    ⧉
+                  </button>
+                  <button title="Delete" className="danger" onClick={() => removeLayer(l.id)}>
+                    ✕
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="panel-section">
+          <h3>Canvas</h3>
+          <select
+            className="clay-input"
+            value={`${config.canvas.width}x${config.canvas.height}`}
+            onChange={(e) => {
+              const [width, height] = e.target.value.split('x').map(Number);
+              change((c) => ({ ...c, canvas: { width, height } }));
+            }}
+          >
+            {CANVAS_PRESETS.map(([w, h, label]) => (
+              <option key={label} value={`${w}x${h}`}>
+                {label} ({w}×{h})
+              </option>
+            ))}
+          </select>
+          <small className="muted">
+            In OBS: Browser Source → URL above, width {config.canvas.width}, height {config.canvas.height}.
+          </small>
+        </section>
+      </aside>
+
+      <main className="stage-area glass" ref={stageWrap}>
+        <div className="stage-frame" style={{ width: config.canvas.width * scale, height: config.canvas.height * scale }}>
+          <OverlayStage config={config} editor scale={scale} selectedId={selectedId} onSelect={setSelectedId} onLayerChange={updateLayer} />
+        </div>
+        <div className="stage-hint muted">Drag to move · corners to resize (Shift = keep ratio) · arrows nudge · Del removes · ⌘/Ctrl+S saves</div>
+      </main>
+
+      <aside className="panel inspector glass">
+        <Inspector layer={selected} update={(patch) => updateLayer(selected.id, patch)} user={user} canvas={config.canvas} />
+      </aside>
+    </div>
+  );
+}
