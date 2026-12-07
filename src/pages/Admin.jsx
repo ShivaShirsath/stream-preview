@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
+import GlassSurface from '../components/GlassSurface';
 import Logo from '../components/Logo';
 import OverlayStage from '../components/OverlayStage';
 import { api, session } from '../lib/api';
@@ -478,7 +479,9 @@ export default function Admin({ user, onLogout }) {
 
   return (
     <div className="admin">
-      <header className="topbar glass">
+      {/* Panels are WebGL liquid glass (GlassScene in AdminRoot); controls inside stay clay */}
+      <header className="topbar glass-slab" data-glass>
+        <GlassSurface />
         <div className="brand">
           <Logo size={40} />
           <div>
@@ -512,7 +515,8 @@ export default function Admin({ user, onLogout }) {
         </div>
       </header>
 
-      <aside className="panel layers-panel glass">
+      <aside className="panel layers-panel glass-slab" data-glass>
+        <GlassSurface />
         <section className="panel-section">
           <h3>Add layer</h3>
           <div className="add-grid">
@@ -582,14 +586,16 @@ export default function Admin({ user, onLogout }) {
         </section>
       </aside>
 
-      <main className="stage-area glass" ref={stageWrap}>
+      <main className="stage-area glass-slab" data-glass ref={stageWrap}>
+        <GlassSurface />
         <div className="stage-frame" style={{ width: config.canvas.width * scale, height: config.canvas.height * scale }}>
           <OverlayStage config={config} editor scale={scale} selectedId={selectedId} onSelect={setSelectedId} onLayerChange={updateLayer} />
         </div>
         <div className="stage-hint muted">Drag to move · corners to resize (Shift = keep ratio) · arrows nudge · Del removes · ⌘/Ctrl+S saves</div>
       </main>
 
-      <aside className="panel inspector glass">
+      <aside className="panel inspector glass-slab" data-glass>
+        <GlassSurface />
         <Inspector layer={selected} update={(patch) => updateLayer(selected.id, patch)} user={user} canvas={config.canvas} />
       </aside>
     </div>
