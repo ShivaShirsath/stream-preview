@@ -76,6 +76,7 @@ async function fetchUpstream(videoId, state, key) {
     return { error: reason, message: data?.error?.message, resetChat: reason === 'liveChatNotFound' };
   }
   const fresh = (data.items || []).map(mapMessage).filter((m) => m.text || m.amount);
+  fresh.sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt)); // keep chronological order
   return {
     chatId,
     pageToken: data.nextPageToken || state?.pageToken || '',
