@@ -11,6 +11,10 @@ import { json } from './_lib.js';
 const API = 'https://www.googleapis.com/youtube/v3';
 const UPSTREAM_SECONDS = Math.max(5, Number(process.env.CHAT_UPSTREAM_SECONDS) || 10);
 const BUFFER = 60; // messages kept per video
+const EMOJI_RETRY_MS = 15000; // at most one emoji lookup per video per 15 s
+const EMOJI_TRIES = 3; // give up on a shortcode after this many lookups (someone just typed ":foo:")
+const SHORTCODE = /:[\w-]+:/g;
+const PAGE_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
 const memo = new Map(); // per-instance fallback if Runtime Cache is unavailable
 const inflight = new Map(); // coalesces simultaneous refreshes on one instance
 
@@ -57,6 +61,62 @@ const dedupe = (list) => {
   return list.filter((m) => !seen.has(m.id) && seen.add(m.id));
 };
 
+// YouTube emojis (:hand-pink-waving:, channel member emojis…) reach the Data API only as text
+// shortcodes. YouTube's public live chat page carries the recent messages with each emoji's image,
+// so when an unknown shortcode shows up we read that page once and remember what it maps to.
+// Costs no API quota; if YouTube changes the page, shortcodes simply stay as text.
+async function fetchEmojis(videoId) {
+  const r = await fetch(`https://www.youtube.com/live_chat?v=${videoId}`, {
+    headers: { 'user-agent': PAGE_UA, 'accept-language': 'en-US,en;q=0.9' },
+  });
+  if (!r.ok) return {};
+  const html = await r.text();
+  const m = html.match(/(?:window\["ytInitialData"\]|var ytInitialData)\s*=\s*(\{.*?\});\s*<\/script>/s);
+  if (!m) return {};
+  const found = {};
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (o.emojiId && Array.isArray(o.shortcuts)) {
+      // Custom emoji → image (largest thumbnail); standard emoji → its Unicode character.
+      const url = o.image?.thumbnails?.at(-1)?.url;
+      // 96 px keeps them crisp at large chat font sizes (YouTube serves any size from the same URL).
+      const entry = o.isCustomEmoji
+        ? /^https:\/\//.test(url || '') && { url: url.replace(/=w\d+-h\d+/, '=w96-h96'), label: o.shortcuts[0] }
+        : { char: o.emojiId };
+      if (entry) o.shortcuts.forEach((code) => (found[code] = entry));
+      return;
+    }
+    Object.values(o).forEach(walk);
+  };
+  walk(JSON.parse(m[1]));
+  return found;
+}
+
+const unresolved = (state) => {
+  const codes = new Set();
+  for (const msg of state.messages || []) {
+    for (const code of msg.text.match(SHORTCODE) || []) {
+      if (!state.emojis?.[code] && (state.emojiMiss?.[code] || 0) < EMOJI_TRIES) codes.add(code);
+    }
+  }
+  return [...codes];
+};
+
+async function resolveEmojis(state, videoId, now) {
+  const missing = unresolved(state);
+  if (!missing.length || now - (state.emojiAt || 0) < EMOJI_RETRY_MS) return;
+  state.emojiAt = now;
+  try {
+    // Keep the map bounded: newest lookups win.
+    state.emojis = Object.fromEntries(Object.entries({ ...state.emojis, ...(await fetchEmojis(videoId)) }).slice(-400));
+  } catch {
+    /* leave shortcodes as text */
+  }
+  state.emojiMiss = { ...state.emojiMiss };
+  for (const code of missing) if (!state.emojis?.[code]) state.emojiMiss[code] = (state.emojiMiss[code] || 0) + 1;
+}
+
 async function fetchUpstream(videoId, state, key) {
   let chatId = state?.chatId;
   if (!chatId) {
@@ -102,7 +162,8 @@ async function refreshIfDue(cacheKey, videoId, key) {
     const next = await fetchUpstream(videoId, base, key);
     state = next.error
       ? { ...(state || {}), error: next.error, message: next.message, resetChat: next.resetChat, fetchedAt: now }
-      : { ...next, error: null, fetchedAt: now };
+      : { ...next, emojis: state?.emojis, emojiMiss: state?.emojiMiss, emojiAt: state?.emojiAt, error: null, fetchedAt: now };
+    if (!state.error) await resolveEmojis(state, videoId, now);
     if (state.error === 'not_live') Object.assign(state, { chatId: '', pageToken: '' });
     await save(cacheKey, state);
     return state;
@@ -128,5 +189,11 @@ export async function GET(request) {
     const status = { not_live: 404, liveChatEnded: 410, quotaExceeded: 429, dailyLimitExceeded: 429 }[state.error] || 502;
     return json({ error: state.error, message: state.message }, { status });
   }
-  return json({ messages: state.messages || [], warning: state.error || undefined });
+  // Send only the emoji images the returned messages use.
+  const messages = state.messages || [];
+  const emojis = {};
+  for (const msg of messages) {
+    for (const code of msg.text.match(SHORTCODE) || []) if (state.emojis?.[code]) emojis[code] = state.emojis[code];
+  }
+  return json({ messages, emojis, warning: state.error || undefined });
 }

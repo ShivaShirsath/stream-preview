@@ -2,20 +2,37 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { parseYouTubeId } from '../lib/layers';
 
+// Sample emoji images (YouTube's own) so the editor preview shows how they look.
+const SAMPLE_EMOJIS = {
+  ':cat-orange-whistling:': { url: 'https://yt3.ggpht.com/0ocqEmuhrKCK87_J21lBkvjW70wRGC32-Buwk6TP4352CgcNjL6ug8zcsel6JiPbE58xhq5g=w96-h96-c-k-nd' },
+  ':virtualhug:': { url: 'https://yt3.ggpht.com/U1TjOZlqtS58NGqQhE8VWDptPSrmJNkrbVRp_8jI4f84QqIGflq2Ibu7YmuOg5MmVYnpevc=w96-h96-c-k-nd' },
+};
+
 const SAMPLE = [
   { id: 's1', author: 'PixelPanda', text: 'Let’s gooo! 🔥🔥', member: true },
   { id: 's2', author: 'Stream Bot', text: 'Remember to like & subscribe!', moderator: true },
   { id: 's3', author: 'NovaGamer', text: 'that play was insane 😱' },
   { id: 's4', author: 'Shiva', text: 'Welcome everyone 👋', owner: true },
   { id: 's5', author: 'LunaWaves', text: 'Here’s some support!', amount: '₹500.00', tier: 3 },
-  { id: 's6', author: 'ByteRider', text: 'GG 👏' },
+  { id: 's6', author: 'ByteRider', text: 'GG 👏 :virtualhug: :cat-orange-whistling:' },
 ];
 
 function initials(name = '?') {
   return name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 1).toUpperCase() || '?';
 }
 
-function Message({ m, chat, fading }) {
+// Turns :shortcode: into the YouTube emoji image (or Unicode character) when the server knows it.
+function MessageText({ text, emojis }) {
+  if (!text || !emojis) return text;
+  return text.split(/(:[\w-]+:)/).map((part, i) => {
+    const e = i % 2 ? emojis[part] : null;
+    if (!e) return part;
+    if (e.char) return e.char;
+    return <img key={i} className="chat-emoji" src={e.url} alt={part} title={part} referrerPolicy="no-referrer" draggable={false} />;
+  });
+}
+
+function Message({ m, chat, fading, emojis }) {
   const role = m.owner ? 'owner' : m.moderator ? 'mod' : m.member ? 'member' : '';
   return (
     <div className={`chat-msg ${role} ${m.amount ? 'super' : ''} ${fading ? 'fading' : ''}`}>
@@ -33,7 +50,9 @@ function Message({ m, chat, fading }) {
           {m.member && <i className="chat-badge">MEMBER</i>}
           {m.amount && <i className="chat-badge amount">{m.amount}</i>}
         </span>
-        <span className="chat-text">{m.text}</span>
+        <span className="chat-text">
+          <MessageText text={m.text} emojis={emojis} />
+        </span>
       </div>
     </div>
   );
@@ -41,6 +60,7 @@ function Message({ m, chat, fading }) {
 
 function useLiveChat(videoId, chat, enabled) {
   const [messages, setMessages] = useState([]);
+  const [emojis, setEmojis] = useState({});
   const [status, setStatus] = useState('idle');
   const [now, setNow] = useState(() => Date.now());
   const max = Math.max(1, Number(chat.maxMessages) || 12);
@@ -61,6 +81,8 @@ function useLiveChat(videoId, chat, enabled) {
       try {
         const data = await api.chat({ v: videoId });
         if (stopped) return;
+        // Emoji images can arrive a poll after their message, so keep every one seen.
+        if (data.emojis && Object.keys(data.emojis).length) setEmojis((prev) => ({ ...prev, ...data.emojis }));
         const fresh = data.messages.filter((m) => !seen.has(m.id));
         fresh.forEach((m) => seen.add(m.id));
         // On first connect only show the most recent backlog.
@@ -102,7 +124,7 @@ function useLiveChat(videoId, chat, enabled) {
   }, [hideAfter]);
 
   const isFading = (m) => hideAfter > 0 && m.at && now - m.at > hideAfter * 1000;
-  return { messages, status, isFading };
+  return { messages, emojis, status, isFading };
 }
 
 const STATUS_TEXT = {
@@ -120,7 +142,7 @@ export default function ChatLayer({ layer, editor }) {
   const chat = layer.chat || {};
   const videoId = parseYouTubeId(chat.video);
   const showLive = !editor || chat.liveInEditor;
-  const { messages, status, isFading } = useLiveChat(videoId, chat, chat.mode === 'api' && showLive);
+  const { messages, emojis, status, isFading } = useLiveChat(videoId, chat, chat.mode === 'api' && showLive);
   const [host, setHost] = useState('');
   useEffect(() => setHost(window.location.hostname), []);
 
@@ -146,7 +168,7 @@ export default function ChatLayer({ layer, editor }) {
       <div className="chat-list">
         {note && editor && <div className="chat-note">{note}</div>}
         {list.map((m) => (
-          <Message key={m.id} m={m} chat={chat} fading={showLive && isFading(m)} />
+          <Message key={m.id} m={m} chat={chat} emojis={showLive ? emojis : SAMPLE_EMOJIS} fading={showLive && isFading(m)} />
         ))}
       </div>
     </div>

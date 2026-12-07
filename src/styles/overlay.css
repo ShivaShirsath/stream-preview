@@ -381,6 +381,15 @@ html.overlay-mode #root {
 .chat-text {
   word-break: break-word;
 }
+/* YouTube emoji images sit inline with the text, a little larger than a letter */
+.chat-emoji {
+  display: inline-block;
+  width: 1.45em;
+  height: 1.45em;
+  margin: 0 0.06em;
+  vertical-align: -0.38em;
+  object-fit: contain;
+}
 
 .chat-glass .chat-msg {
   background: rgba(18, 12, 40, 0.55);
