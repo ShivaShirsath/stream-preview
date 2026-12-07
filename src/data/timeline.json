@@ -1,10 +1,10 @@
 {
   "totals": {
-    "commits": 24,
-    "aiCommits": 24,
-    "insertions": 5465,
+    "commits": 28,
+    "aiCommits": 28,
+    "insertions": 5742,
     "firstAt": "2026-12-07T16:08:05+05:30",
-    "lastAt": "2026-12-07T18:07:30+05:30"
+    "lastAt": "2026-12-07T21:46:02+05:30"
   },
   "commits": [
     {
@@ -246,6 +246,46 @@
       "files": 2,
       "insertions": 24,
       "deletions": 4
+    },
+    {
+      "hash": "b5963f2",
+      "date": "2026-12-07T18:07:31+05:30",
+      "subject": "Refresh the AI build timeline",
+      "summary": "",
+      "ai": true,
+      "files": 1,
+      "insertions": 24,
+      "deletions": 4
+    },
+    {
+      "hash": "a772e69",
+      "date": "2026-12-07T21:46:02+05:30",
+      "subject": "Add custom canvas sizes up to 4K and OBS fill modes",
+      "summary": "The studio's Canvas section gets more presets (4K, square, ultrawide) and a",
+      "ai": true,
+      "files": 4,
+      "insertions": 132,
+      "deletions": 19
+    },
+    {
+      "hash": "094f601",
+      "date": "2026-12-07T21:46:02+05:30",
+      "subject": "Fill the OBS screen in fit, fill or stretch mode",
+      "summary": "/:user/preview now honours the canvas fit setting: Fit keeps the ratio and",
+      "ai": true,
+      "files": 3,
+      "insertions": 15,
+      "deletions": 4
+    },
+    {
+      "hash": "3111e12",
+      "date": "2026-12-07T21:46:02+05:30",
+      "subject": "Show YouTube emojis as images in styled chat",
+      "summary": "The YouTube Data API sends custom emojis (:hand-pink-waving:, channel",
+      "ai": true,
+      "files": 3,
+      "insertions": 106,
+      "deletions": 8
     }
   ]
 }
