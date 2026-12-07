@@ -1,10 +1,10 @@
 {
   "totals": {
-    "commits": 11,
-    "aiCommits": 11,
-    "insertions": 3909,
+    "commits": 16,
+    "aiCommits": 16,
+    "insertions": 5189,
     "firstAt": "2026-12-07T16:08:05+05:30",
-    "lastAt": "2026-12-07T17:29:57+05:30"
+    "lastAt": "2026-12-07T17:47:32+05:30"
   },
   "commits": [
     {
@@ -116,6 +116,56 @@
       "files": 3,
       "insertions": 29,
       "deletions": 28
+    },
+    {
+      "hash": "640c32b",
+      "date": "2026-12-07T17:47:14+05:30",
+      "subject": "Render Apple-style liquid glass with WebGL",
+      "summary": "GlassScene: one WebGL context paints the animated colour backdrop and renders every [data-glass] element's glass",
+      "ai": true,
+      "files": 5,
+      "insertions": 407,
+      "deletions": 4
+    },
+    {
+      "hash": "c0ee33e",
+      "date": "2026-12-07T17:47:14+05:30",
+      "subject": "Generate the AI build timeline from git log",
+      "summary": "scripts/build-timeline.mjs writes src/data/timeline.json: hash, time, subject, first body line, Claude co-author flag, line counts (lockfile excluded)",
+      "ai": true,
+      "files": 3,
+      "insertions": 169,
+      "deletions": 1
+    },
+    {
+      "hash": "acc93b0",
+      "date": "2026-12-07T17:47:14+05:30",
+      "subject": "Make the landing page a responsive single screen with accordions",
+      "summary": "Page is exactly one viewport and never scrolls; the panels inside scroll",
+      "ai": true,
+      "files": 3,
+      "insertions": 603,
+      "deletions": 329
+    },
+    {
+      "hash": "354cc80",
+      "date": "2026-12-07T17:47:14+05:30",
+      "subject": "Make the admin studio responsive",
+      "summary": "Grid areas: layers | stage | inspector on desktop, narrower side panels at 1400px",
+      "ai": true,
+      "files": 2,
+      "insertions": 96,
+      "deletions": 16
+    },
+    {
+      "hash": "7272e9b",
+      "date": "2026-12-07T17:47:32+05:30",
+      "subject": "Document the landing page, liquid glass, PWA and timeline script",
+      "summary": "",
+      "ai": true,
+      "files": 1,
+      "insertions": 5,
+      "deletions": 0
     }
   ]
 }
