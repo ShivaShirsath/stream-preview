@@ -55,7 +55,7 @@
     inset 2px 2px 4px rgba(255, 255, 255, 0.45),
     inset -3px -3px 6px rgba(60, 20, 160, 0.3);
 }
-.home .timeline,
+.home .timeline-well,
 .home .run-steps {
   background: rgba(243, 239, 255, 0.6);
   box-shadow: var(--clay-hollow);
@@ -390,22 +390,47 @@
   font-size: 12.5px;
   color: var(--muted);
 }
-.timeline {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 14px 16px;
+/* Built with AI: intro + stats stay fixed; the commit log scrolls inside its own clay well. */
+.acc-body.split:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ai-head {
+  flex: none;
   display: grid;
   gap: 14px;
-  position: relative;
-  background: rgba(255, 255, 255, 0.55);
-  border-radius: 18px;
 }
-.timeline::before {
+.timeline-well {
+  flex: 1 1 auto;
+  min-height: 120px;
+  display: flex;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.timeline {
+  flex: 1;
+  min-height: 0;
+  list-style: none;
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  /* items fade at the well's edges as they scroll */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+}
+/* Connector between dots, drawn per item so it scrolls with the log. */
+.timeline li:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: 21px;
-  top: 22px;
-  bottom: 22px;
+  left: 5px;
+  top: 16px;
+  bottom: -14px;
   width: 2px;
   background: linear-gradient(#a78bfa, #ff9fcd);
   border-radius: 2px;
@@ -417,6 +442,8 @@
   position: relative;
 }
 .tl-dot {
+  position: relative;
+  z-index: 1;
   width: 12px;
   height: 12px;
   margin-top: 4px;
@@ -534,6 +561,10 @@ a.hash:hover {
   .accordion,
   .acc-item.open {
     flex: none;
+  }
+  .timeline-well {
+    flex: none;
+    height: min(60dvh, 520px);
   }
   .acc-body,
   .home-side {

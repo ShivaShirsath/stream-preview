@@ -102,8 +102,11 @@ const SECTIONS = [
     icon: '🤖',
     title: 'Built with AI',
     hint: `${totals.aiCommits}/${totals.commits} commits by Claude Code`,
+    // Summary stays fixed at the top of the section; only the commit log scrolls.
+    split: true,
     body: (
       <>
+        <div className="ai-head">
         <p className="muted">
           This app was written with <strong>Claude Code</strong>, Anthropic’s agentic coding tool, running <strong>Claude Opus 5.5</strong>.
           Everything below comes straight from <code>git log</code>: each commit is co-authored by Claude.
@@ -124,6 +127,8 @@ const SECTIONS = [
             <span>lines added (no lockfile)</span>
           </div>
         </div>
+        </div>
+        <div className="timeline-well">
         <ol className="timeline">
           {commits.map((c) => (
             <li key={c.hash}>
@@ -144,6 +149,7 @@ const SECTIONS = [
             </li>
           ))}
         </ol>
+        </div>
       </>
     ),
   },
@@ -198,7 +204,7 @@ function Accordion({ sections }) {
             <span className="acc-chevron" aria-hidden />
           </button>
         </h2>
-        <div id={panelId} role="region" aria-labelledby={btnId} className="acc-body" hidden={!isOpen}>
+        <div id={panelId} role="region" aria-labelledby={btnId} className={`acc-body${s.split ? ' split' : ''}`} hidden={!isOpen}>
           {s.body}
         </div>
       </div>
