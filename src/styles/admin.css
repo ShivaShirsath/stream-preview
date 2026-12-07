@@ -29,40 +29,87 @@
   position: relative;
   overflow: hidden;
 }
-.bg-blobs span {
+.bg-blobs {
   position: fixed;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.55;
+  inset: 0;
   z-index: 0;
-  animation: blob 18s ease-in-out infinite alternate;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bg-blobs span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px) saturate(140%);
+  opacity: 0.85;
+  mix-blend-mode: multiply;
+  animation: blob 16s ease-in-out infinite alternate;
 }
 .bg-blobs span:nth-child(1) {
-  width: 420px;
-  height: 420px;
-  background: #b69cff;
-  top: -80px;
-  left: 18%;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle at 35% 35%, #a78bfa, #7c3aed 70%);
+  top: -140px;
+  left: 8%;
 }
 .bg-blobs span:nth-child(2) {
-  width: 360px;
-  height: 360px;
-  background: #ff9fcd;
-  bottom: -60px;
-  right: 12%;
-  animation-delay: -6s;
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(circle at 40% 40%, #ff9ccf, #ff3d8b 70%);
+  bottom: -120px;
+  right: 6%;
+  animation-delay: -5s;
+  animation-duration: 19s;
 }
 .bg-blobs span:nth-child(3) {
-  width: 300px;
-  height: 300px;
-  background: #7fe3cd;
-  top: 40%;
-  left: -60px;
-  animation-delay: -12s;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle at 40% 40%, #6ff7d8, #10b9a0 70%);
+  top: 38%;
+  left: -100px;
+  animation-delay: -10s;
+  animation-duration: 21s;
+}
+.bg-blobs span:nth-child(4) {
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle at 40% 40%, #ffd57a, #ff9f1c 70%);
+  top: -60px;
+  right: -60px;
+  animation-delay: -3s;
+  animation-duration: 17s;
+}
+.bg-blobs span:nth-child(5) {
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle at 40% 40%, #7dd3fc, #2f80ff 70%);
+  bottom: 6%;
+  left: 30%;
+  animation-delay: -8s;
+  animation-duration: 23s;
+}
+.bg-blobs span:nth-child(6) {
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle at 40% 40%, #f0abfc, #c026d3 70%);
+  top: 30%;
+  right: 22%;
+  animation-delay: -13s;
+  animation-duration: 25s;
 }
 @keyframes blob {
+  33% {
+    transform: translate(70px, 50px) scale(1.12) rotate(20deg);
+  }
+  66% {
+    transform: translate(-40px, 80px) scale(0.92) rotate(-10deg);
+  }
   to {
-    transform: translate(60px, 40px) scale(1.15);
+    transform: translate(50px, -40px) scale(1.18) rotate(30deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-blobs span {
+    animation: none;
   }
 }
 

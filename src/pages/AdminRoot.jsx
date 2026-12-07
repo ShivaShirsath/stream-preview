@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import BgBlobs from '../components/BgBlobs';
 import { session } from '../lib/api';
 import Admin from './Admin';
 import Login from './Login';
@@ -12,11 +13,7 @@ export default function AdminRoot() {
   }, []);
   return (
     <div className="admin-app">
-      <div className="bg-blobs" aria-hidden>
-        <span />
-        <span />
-        <span />
-      </div>
+      <BgBlobs />
       {user ? <Admin user={user} onLogout={logout} /> : <Login onLogin={setUser} />}
     </div>
   );
