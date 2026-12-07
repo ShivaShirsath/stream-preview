@@ -66,6 +66,12 @@
   }
 }
 
+.logo {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 8px 18px rgba(124, 58, 237, 0.35));
+}
+
 /* ---------- primitives ---------- */
 .glass {
   position: relative;

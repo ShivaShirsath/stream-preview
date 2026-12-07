@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
+import Logo from '../components/Logo';
 import OverlayStage from '../components/OverlayStage';
 import { api, session } from '../lib/api';
 import {
@@ -476,7 +477,7 @@ export default function Admin({ user, onLogout }) {
     <div className="admin">
       <header className="topbar glass">
         <div className="brand">
-          <div className="brand-mark clay sm">▶</div>
+          <Logo size={40} />
           <div>
             <strong>Stream Preview</strong>
             <span className="muted">Overlay studio</span>

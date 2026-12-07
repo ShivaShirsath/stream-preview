@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Logo from '../components/Logo';
 import { api, session } from '../lib/api';
 
 export default function Login({ onLogin }) {
@@ -25,7 +26,7 @@ export default function Login({ onLogin }) {
   return (
     <div className="login-wrap">
       <form className="glass login-card" onSubmit={submit}>
-        <div className="brand-mark clay">▶</div>
+        <Logo size={64} />
         <h1>Stream Preview</h1>
         <p className="muted">Sign in to manage your stream overlay</p>
         <label className="field">
