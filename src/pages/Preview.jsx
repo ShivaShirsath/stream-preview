@@ -51,11 +51,18 @@ export default function Preview() {
   if (!USERS.includes(user)) return <div className="overlay-error">Unknown overlay “{user}”</div>;
   if (!config) return error ? <div className="overlay-error">{error}</div> : null;
 
-  const { width, height } = config.canvas;
-  const scale = Math.min(viewport.w / width, viewport.h / height);
+  // contain: whole canvas visible, centred · cover: fills the screen, edges cropped · stretch: touches all four edges
+  const { width, height, fit = 'contain' } = config.canvas;
+  let sx = viewport.w / width;
+  let sy = viewport.h / height;
+  if (fit === 'contain') sx = sy = Math.min(sx, sy);
+  else if (fit === 'cover') sx = sy = Math.max(sx, sy);
+  const offset = { left: (viewport.w - width * sx) / 2, top: (viewport.h - height * sy) / 2 };
   return (
     <div className="overlay-root">
-      <OverlayStage config={config} scale={scale} />
+      <div className="overlay-pos" style={offset}>
+        <OverlayStage config={config} scale={fit === 'stretch' ? { x: sx, y: sy } : sx} />
+      </div>
     </div>
   );
 }

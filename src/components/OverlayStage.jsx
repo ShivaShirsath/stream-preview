@@ -130,7 +130,8 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
   return (
     <div
       className={`stage ${editor ? 'stage-editor' : ''}`}
-      style={{ width, height, transform: `scale(${scale})` }}
+      // scale is a number (uniform) or { x, y } for the preview's stretch mode
+      style={{ width, height, transform: typeof scale === 'number' ? `scale(${scale})` : `scale(${scale.x}, ${scale.y})` }}
       onPointerDown={editor ? () => onSelect?.(null) : undefined}
     >
       {layers.map((layer) => (

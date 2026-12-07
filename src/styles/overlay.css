@@ -26,6 +26,9 @@ html.overlay-mode #root {
   inset: 0;
   overflow: hidden;
 }
+.overlay-pos {
+  position: absolute; /* left/top centre the canvas for fit/fill modes */
+}
 .overlay-error {
   position: fixed;
   left: 12px;
