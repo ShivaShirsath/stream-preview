@@ -762,6 +762,18 @@ select.clay-input {
   margin-bottom: 10px;
 }
 
+/* Custom canvas size: width ⇄ height */
+.canvas-custom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.canvas-swap {
+  margin-bottom: 6px;
+}
+
 /* ---------- WebGL liquid glass (see components/GlassScene.jsx) ----------
  * The fixed canvas paints the backdrop. Each [data-glass] element holds a .glass-surface canvas
  * that GlassScene fills with that element's glass, so the glass moves with the element (scroll,

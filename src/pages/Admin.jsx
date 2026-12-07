@@ -5,7 +5,10 @@ import Logo from '../components/Logo';
 import OverlayStage from '../components/OverlayStage';
 import { api, session } from '../lib/api';
 import {
+  CANVAS_MIN,
   CANVAS_PRESETS,
+  canvasMaxFor,
+  FIT_MODES,
   ENTER_ANIMATIONS,
   FONTS,
   LAYER_TYPES,
@@ -303,6 +306,94 @@ function Inspector({ layer, update, user, canvas }) {
     </div>
   );
 }
+// Number box that commits on Enter/blur (clamped), so typing "1920" never fights the clamp mid-way.
+function SizeInput({ label, value, max, onCommit }) {
+  const [draft, setDraft] = useState(String(value));
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    // value changed elsewhere (preset, swap, reload): show it
+    setShown(value);
+    setDraft(String(value));
+  }
+  const commit = () => {
+    const n = Math.round(Number(draft));
+    const next = draft.trim() !== '' && Number.isFinite(n) ? Math.min(max, Math.max(CANVAS_MIN, n)) : value;
+    setDraft(String(next));
+    if (next !== value) onCommit(next);
+  };
+  return (
+    <Field label={label}>
+      <input
+        className="clay-input"
+        type="number"
+        inputMode="numeric"
+        min={CANVAS_MIN}
+        max={max}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+    </Field>
+  );
+}
+
+// Canvas: a preset or a custom width × height, plus how the OBS preview fills its screen.
+function CanvasSettings({ canvas, onChange }) {
+  const key = `${canvas.width}x${canvas.height}`;
+  const isPreset = CANVAS_PRESETS.some(([w, h]) => `${w}x${h}` === key);
+  const [customPicked, setCustomPicked] = useState(false);
+  const custom = customPicked || !isPreset;
+  const fit = canvas.fit || 'contain';
+  // Typing a size that happens to match a preset keeps the custom inputs open.
+  const setCustom = (patch) => {
+    setCustomPicked(true);
+    onChange(patch);
+  };
+  return (
+    <>
+      <select
+        className="clay-input"
+        value={custom ? 'custom' : key}
+        onChange={(e) => {
+          if (e.target.value === 'custom') return setCustomPicked(true);
+          setCustomPicked(false);
+          const [width, height] = e.target.value.split('x').map(Number);
+          onChange({ width, height });
+        }}
+      >
+        {CANVAS_PRESETS.map(([w, h, label]) => (
+          <option key={label} value={`${w}x${h}`}>
+            {label} ({w}×{h})
+          </option>
+        ))}
+        <option value="custom">Custom size…</option>
+      </select>
+      {custom && (
+        <div className="canvas-custom">
+          <SizeInput label="Width" value={canvas.width} max={canvasMaxFor(canvas.height)} onCommit={(width) => setCustom({ width })} />
+          <button
+            type="button"
+            className="clay-btn sm canvas-swap"
+            title="Swap width and height"
+            aria-label="Swap width and height"
+            onClick={() => setCustom({ width: canvas.height, height: canvas.width })}
+          >
+            ⇄
+          </button>
+          <SizeInput label="Height" value={canvas.height} max={canvasMaxFor(canvas.width)} onCommit={(height) => setCustom({ height })} />
+        </div>
+      )}
+      {custom && <small className="muted">Up to 4K: 3840×2160 landscape or 2160×3840 portrait.</small>}
+      <Select label="In OBS, the overlay should" value={fit} onChange={(next) => onChange({ fit: next })} options={FIT_MODES} />
+      <small className="muted">
+        {fit === 'stretch'
+          ? 'Any Browser Source size works: the canvas stretches to touch every edge (content stretches too).'
+          : `In OBS: Browser Source → URL above, width ${canvas.width}, height ${canvas.height}.`}
+      </small>
+    </>
+  );
+}
 
 /* ---------- main admin ---------- */
 export default function Admin({ user, onLogout }) {
@@ -566,23 +657,7 @@ export default function Admin({ user, onLogout }) {
         </section>
         <section className="panel-section">
           <h3>Canvas</h3>
-          <select
-            className="clay-input"
-            value={`${config.canvas.width}x${config.canvas.height}`}
-            onChange={(e) => {
-              const [width, height] = e.target.value.split('x').map(Number);
-              change((c) => ({ ...c, canvas: { width, height } }));
-            }}
-          >
-            {CANVAS_PRESETS.map(([w, h, label]) => (
-              <option key={label} value={`${w}x${h}`}>
-                {label} ({w}×{h})
-              </option>
-            ))}
-          </select>
-          <small className="muted">
-            In OBS: Browser Source → URL above, width {config.canvas.width}, height {config.canvas.height}.
-          </small>
+          <CanvasSettings canvas={config.canvas} onChange={(patch) => change((c) => ({ ...c, canvas: { ...c.canvas, ...patch } }))} />
         </section>
       </aside>
 

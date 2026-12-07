@@ -27,7 +27,25 @@ export const CANVAS_PRESETS = [
   [1920, 1080, '1080p · 16:9'],
   [1280, 720, '720p · 16:9'],
   [2560, 1440, '1440p · 16:9'],
+  [3840, 2160, '4K · 16:9'],
   [1080, 1920, 'Vertical · 9:16'],
+  [1080, 1080, 'Square · 1:1'],
+  [2560, 1080, 'Ultrawide · 21:9'],
+];
+
+// Custom canvas sizes stay within 4K in either orientation: each side 240–3840 px, and only one side
+// may be longer than 2160 (3840×2160 landscape, 2160×3840 portrait). The server applies the same limits.
+export const CANVAS_MIN = 240;
+export const CANVAS_MAX = 3840;
+export const CANVAS_MAX_SHORT = 2160;
+// Largest allowed value for one side, given the other side.
+export const canvasMaxFor = (other) => (other > CANVAS_MAX_SHORT ? CANVAS_MAX_SHORT : CANVAS_MAX);
+
+// How the overlay fills the OBS browser source (/:user/preview).
+export const FIT_MODES = [
+  ['contain', 'Fit: keep ratio, centred'],
+  ['cover', 'Fill: keep ratio, crop edges'],
+  ['stretch', 'Stretch: touch all four edges'],
 ];
 
 export const FONTS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Bebas Neue', 'Montserrat', 'Arial', 'Georgia', 'Courier New'];

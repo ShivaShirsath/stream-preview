@@ -111,6 +111,12 @@ export async function readConfig(user, opts) {
   return (await readConfigWithSource(user, opts)).config;
 }
 
+function canvasSize(c = {}) {
+  const width = clampInt(c.width, 240, 3840, 1920);
+  const height = clampInt(c.height, 240, width > 2160 ? 2160 : 3840, 1080);
+  return { width, height };
+}
+
 export async function writeConfig(user, input) {
   if (!input || typeof input !== 'object' || !Array.isArray(input.layers)) {
     throw Object.assign(new Error('Invalid overlay config'), { status: 400 });
@@ -119,8 +125,10 @@ export async function writeConfig(user, input) {
     version: 1,
     updatedAt: Date.now(),
     canvas: {
-      width: clampInt(input.canvas?.width, 320, 7680, 1920),
-      height: clampInt(input.canvas?.height, 240, 7680, 1080),
+      // Within 4K either way: each side 240–3840, and only one side may exceed 2160.
+      ...canvasSize(input.canvas),
+      // How /:user/preview fills its screen: contain (fit), cover (fill + crop) or stretch (all edges).
+      fit: ['contain', 'cover', 'stretch'].includes(input.canvas?.fit) ? input.canvas.fit : 'contain',
     },
     layers: input.layers.slice(0, 100),
   };
