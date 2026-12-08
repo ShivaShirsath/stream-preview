@@ -1035,3 +1035,111 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
     display: none; /* keyboard shortcuts; not useful on phones and it costs canvas space */
   }
 }
+
+/* Five widget groups: let the tabs wrap on narrow panels */
+.add-tabs {
+  flex-wrap: wrap;
+}
+.add-tab {
+  flex: 1 0 auto;
+}
+.schema-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.schema-buttons .clay-btn {
+  flex: 1 0 auto;
+}
+
+/* Live controls for chat games (components/WidgetControls.jsx) */
+.wc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 12px;
+  padding: 10px;
+  border-radius: 14px;
+  box-shadow: var(--clay-hollow, inset 0 2px 6px rgba(80, 60, 140, 0.18));
+}
+.wc-status,
+.wc-featured {
+  font-size: 13px;
+}
+.wc-featured {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wc-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wc-buttons .clay-btn {
+  flex: 1 0 auto;
+}
+.wc-note {
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(124, 92, 255, 0.1);
+}
+.wc-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.wc-people li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 2px 8px 2px 2px;
+  border-radius: 999px;
+  background: rgba(124, 92, 255, 0.12);
+}
+.wc-people img,
+.wc-people span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  background: rgba(124, 92, 255, 0.25);
+}
+.wc-msgs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.wc-msgs li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(124, 92, 255, 0.08);
+}
+.wc-msgs li.on {
+  outline: 2px solid var(--accent, #7c5cff);
+}
+.wc-msgs em {
+  font-style: normal;
+  font-weight: 800;
+  color: #b7791f;
+}

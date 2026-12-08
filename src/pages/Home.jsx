@@ -61,7 +61,7 @@ const SECTIONS = [
     id: 'widgets',
     icon: '🧩',
     title: 'Widgets',
-    hint: `${WIDGET_COUNT} widgets: alerts, goals, polls, timers, chat…`,
+    hint: `${WIDGET_COUNT} widgets: alerts, giveaways, subathon timer, scenes, chat…`,
     body: (
       <>
         {WIDGET_GROUPS.map(([group, list]) => (

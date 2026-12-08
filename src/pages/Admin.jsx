@@ -15,6 +15,11 @@ import {
   parseYouTubeId,
 } from '../lib/layers';
 import { ALL_TYPES, GROUPS, WIDGETS, createAnyLayer, typeInfo } from '../lib/widgets';
+import { lines } from '../lib/widget-fields';
+import { GiveawayControl, QnaControl, WheelControl } from '../components/WidgetControls';
+
+// Live studio panels for the chat games, by the `name` of their { type: 'control' } field.
+const WIDGET_CONTROLS = { giveaway: GiveawayControl, qna: QnaControl, wheel: WheelControl };
 
 const SAVE_DEBOUNCE_MS = 1200;
 
@@ -262,6 +267,22 @@ function MediaField({ field, value, onChange, user }) {
   );
 }
 
+// Uploads a file and adds its URL as a new line of another field (slideshow images).
+function UploadAppend({ field, layer, update, user }) {
+  const { busy, err, onFile } = useUploader(user, (url) => update({ [field.appendTo]: [...lines(layer[field.appendTo]), url].join('\n') }));
+  return (
+    <>
+      <label className={`clay-btn sm block ${busy ? 'busy' : ''}`}>
+        {busy ? 'Uploading…' : field.label}
+        <input hidden type="file" accept={field.accept} onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
+      </label>
+      {err && <div className="alert">{err}</div>}
+    </>
+  );
+}
+
+const labelOf = (label, layer) => (typeof label === 'function' ? label(layer) : label);
+
 const toLocalInput = (iso) => {
   const d = new Date(iso || Date.now());
   return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -273,7 +294,7 @@ const rgba = (hex, a) => {
 };
 
 // Builds a widget's settings from its `fields` list in lib/widgets.js. `half` fields pair up in two columns.
-function SchemaFields({ layer, update, user }) {
+function SchemaFields({ layer, update, user, stream }) {
   const fields = WIDGETS[layer.type].fields.filter((f) => !f.hideIf?.(layer));
   const control = (f, i) => {
     const v = layer[f.key];
@@ -367,12 +388,31 @@ function SchemaFields({ layer, update, user }) {
       case 'action':
         return (
           <div key={i} className="schema-action">
-            <button type="button" className="clay-btn primary block" onClick={() => update(f.patch(layer))}>
-              {f.label}
+            <button type="button" className="clay-btn primary block" onClick={() => update(f.patch(layer), { now: true })}>
+              {labelOf(f.label, layer)}
             </button>
             {f.hint && <small className="muted">{f.hint}</small>}
           </div>
         );
+      case 'actions':
+        return (
+          <div key={i} className="schema-action">
+            <div className="schema-buttons">
+              {f.buttons.map((b, j) => (
+                <button key={j} type="button" className={`clay-btn sm ${b.primary ? 'primary' : ''}`} onClick={() => update(b.patch(layer), { now: true })}>
+                  {labelOf(b.label, layer)}
+                </button>
+              ))}
+            </div>
+            {f.hint && <small className="muted">{f.hint}</small>}
+          </div>
+        );
+      case 'control': {
+        const C = WIDGET_CONTROLS[f.name];
+        return C ? <C key={i} layer={layer} update={update} stream={stream} /> : null;
+      }
+      case 'upload':
+        return <UploadAppend key={i} field={f} layer={layer} update={update} user={user} />;
       default:
         return null;
     }
@@ -402,7 +442,7 @@ function SchemaFields({ layer, update, user }) {
   );
 }
 
-function Inspector({ layer, update, user, canvas }) {
+function Inspector({ layer, update, user, canvas, stream }) {
   if (!layer)
     return (
       <div className="empty-inspector">
@@ -432,7 +472,7 @@ function Inspector({ layer, update, user, canvas }) {
         {layer.type === 'svg' && <SvgInspector layer={layer} update={update} />}
         {layer.type === 'text' && <TextInspector layer={layer} update={update} />}
         {layer.type === 'chat' && <ChatInspector layer={layer} update={update} />}
-        {WIDGETS[layer.type] && <SchemaFields layer={layer} update={update} user={user} />}
+        {WIDGETS[layer.type] && <SchemaFields layer={layer} update={update} user={user} stream={stream} />}
       </section>
 
       <section className="panel-section">
@@ -611,9 +651,10 @@ export default function Admin({ user, onLogout }) {
     }
   }, [onLogout]);
 
-  // Apply a change locally and schedule a debounced save.
+  // Apply a change locally and schedule a debounced save ({ now: true }: studio buttons such as
+  // "Pick winner" or "+1" save at once so the stream updates quickly).
   const change = useCallback(
-    (fn) => {
+    (fn, opts) => {
       setConfig((prev) => {
         const next = fn(prev);
         latest.current = next;
@@ -622,13 +663,13 @@ export default function Admin({ user, onLogout }) {
       dirty.current = true;
       setSaveState('dirty');
       clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(save, SAVE_DEBOUNCE_MS);
+      saveTimer.current = setTimeout(save, opts?.now ? 50 : SAVE_DEBOUNCE_MS);
     },
     [save],
   );
 
   const updateLayer = useCallback(
-    (id, patch) => change((c) => ({ ...c, layers: c.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
+    (id, patch, opts) => change((c) => ({ ...c, layers: c.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) }), opts),
     [change],
   );
 
@@ -863,7 +904,7 @@ export default function Admin({ user, onLogout }) {
 
       <aside className="panel inspector glass-slab" data-glass>
         <GlassSurface />
-        <Inspector layer={selected} update={(patch) => updateLayer(selected.id, patch)} user={user} canvas={config.canvas} />
+        <Inspector layer={selected} update={(patch, opts) => updateLayer(selected.id, patch, opts)} user={user} canvas={config.canvas} stream={config.stream} />
       </aside>
     </div>
   );

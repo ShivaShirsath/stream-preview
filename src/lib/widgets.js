@@ -1,57 +1,14 @@
 // Widget catalogue. Each widget declares its group, default size, default settings and the fields
 // the studio shows for it; the inspector is generated from `fields`, so adding a widget is one entry
 // here plus a renderer in components/Widgets.jsx.
-import { FONTS, LAYER_TYPES, createLayer, uid } from './layers';
-
-const WEIGHTS = [400, 500, 600, 700, 800, 900].map((w) => [w, String(w)]);
-const ALIGN = [
-  ['left', 'Left'],
-  ['center', 'Center'],
-  ['right', 'Right'],
-];
-
-// Shared text styling, used by every text-based widget.
-const textStyle = (k, over = {}) => ({
-  font: 'Plus Jakarta Sans',
-  fontSize: Math.round(48 * k),
-  weight: 800,
-  color: '#ffffff',
-  align: 'center',
-  shadow: true,
-  bg: 'rgba(15,10,40,0.55)',
-  ...over,
-});
-const TEXT_FIELDS = [
-  { section: 'Text style' },
-  { key: 'font', label: 'Font', type: 'select', options: FONTS.map((f) => [f, f]) },
-  { key: 'fontSize', label: 'Font size', type: 'number', min: 8, half: true },
-  { key: 'weight', label: 'Weight', type: 'select', options: WEIGHTS, number: true, half: true },
-  { key: 'color', label: 'Text colour', type: 'color', half: true },
-  { key: 'align', label: 'Align', type: 'select', options: ALIGN, half: true },
-  { key: 'shadow', label: 'Text shadow', type: 'toggle' },
-  { key: 'bg', label: 'Background', type: 'colorOptional', fallback: 'rgba(15,10,40,0.55)' },
-];
-
-const YT_VIDEO_FIELD = {
-  key: 'video',
-  label: 'YouTube live URL (optional)',
-  type: 'text',
-  placeholder: 'Uses the stream URL from the left panel',
-  hint: 'Leave empty to follow the overlay’s YouTube stream.',
-};
-
-const SUPPORT_EVENTS = [
-  ['super', 'Super Chats'],
-  ['sticker', 'Super Stickers'],
-  ['member', 'New members'],
-  ['milestone', 'Member milestones'],
-  ['gift', 'Gifted memberships'],
-];
+import { LAYER_TYPES, createLayer, uid } from './layers';
+import { ALL_SUPPORT, SUPPORT_EVENTS, TEXT_FIELDS, YT_VIDEO_FIELD, textStyle } from './widget-fields';
+import { EXTRA_WIDGETS } from './widgets-extra';
 
 // Group order in the "Add layer" panel.
-export const GROUPS = ['Basics', 'Time & text', 'YouTube live'];
+export const GROUPS = ['Basics', 'Time & text', 'Scenes', 'YouTube live', 'Chat games'];
 
-export const WIDGETS = {
+const CORE_WIDGETS = {
   shape: {
     label: 'Shape / frame',
     icon: '🟪',
@@ -199,7 +156,7 @@ export const WIDGETS = {
     box: ({ W, H, k }) => ({ x: Math.round((W - 900 * k) / 2), y: Math.round(H * 0.3), w: Math.round(900 * k), h: Math.round(520 * k) }),
     defaults: ({ k }) => ({
       video: '',
-      events: { super: true, sticker: true, member: true, milestone: true, gift: true },
+      events: { ...ALL_SUPPORT },
       image: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f389/512.gif',
       sound: '',
       volume: 0.7,
@@ -211,6 +168,10 @@ export const WIDGETS = {
       tplMilestone: '{name} has been a member for {months} months!',
       tplGift: '{name} gifted {count} memberships! 🎁',
       testAt: 0,
+      tts: false,
+      ttsWhat: 'message',
+      ttsLang: 'en-US',
+      ttsRate: 1,
       ...textStyle(k, { fontSize: Math.round(56 * k), bg: '' }),
     }),
     fields: [
@@ -227,6 +188,24 @@ export const WIDGETS = {
       { key: 'tplMember', label: 'New member', type: 'text' },
       { key: 'tplMilestone', label: 'Member milestone', type: 'text' },
       { key: 'tplGift', label: 'Gifted memberships', type: 'text' },
+      { section: 'Read aloud', hint: 'Speaks each alert with the device’s built-in voice. Some apps only allow sound after the overlay is tapped once.' },
+      { key: 'tts', label: 'Read alerts aloud', type: 'toggle' },
+      {
+        key: 'ttsWhat',
+        label: 'Read',
+        type: 'select',
+        options: [['message', 'Only the viewer’s message'], ['all', 'The alert and the message']],
+        hideIf: (l) => !l.tts,
+      },
+      {
+        key: 'ttsLang',
+        label: 'Voice',
+        type: 'select',
+        half: true,
+        options: [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IN', 'English (India)'], ['hi-IN', 'Hindi'], ['mr-IN', 'Marathi'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German'], ['ja-JP', 'Japanese']],
+        hideIf: (l) => !l.tts,
+      },
+      { key: 'ttsRate', label: 'Speed', type: 'range', min: 0.5, max: 2, step: 0.1, unit: '×', half: true, hideIf: (l) => !l.tts },
       { type: 'action', label: '▶ Send a test alert to the stream', patch: () => ({ testAt: Date.now() }), hint: 'Plays on every open overlay within a few seconds.' },
       ...TEXT_FIELDS,
     ],
@@ -239,7 +218,7 @@ export const WIDGETS = {
     box: ({ k }) => ({ w: Math.round(620 * k), h: Math.round(520 * k) }),
     defaults: ({ k }) => ({
       video: '',
-      events: { super: true, sticker: true, member: true, milestone: true, gift: true },
+      events: { ...ALL_SUPPORT },
       max: 6,
       title: 'Recent supporters',
       ...textStyle(k, { fontSize: Math.round(36 * k), weight: 700, align: 'left' }),
@@ -328,7 +307,7 @@ export const WIDGETS = {
   poll: {
     label: 'Chat poll',
     icon: '🗳️',
-    group: 'YouTube live',
+    group: 'Chat games',
     desc: 'Viewers vote by typing an option number in chat; bars update live.',
     box: ({ k }) => ({ w: Math.round(760 * k), h: Math.round(560 * k) }),
     defaults: ({ k }) => ({
@@ -382,7 +361,10 @@ export const WIDGETS = {
   },
 };
 
-// Every layer type the studio can add, grouped: the original four plus the widgets.
+export const WIDGETS = { ...CORE_WIDGETS, ...EXTRA_WIDGETS };
+
+// Every layer type the studio can add, grouped: the original four plus the widgets. Tiles appear
+// in this order inside each group tab.
 export const ALL_TYPES = {
   image: { ...LAYER_TYPES.image, group: 'Basics', desc: 'PNG, GIF, WebP, AVIF. Upload or paste a URL.' },
   svg: { ...LAYER_TYPES.svg, group: 'Basics', desc: 'Animated SVG code, drawn safely as an image.' },

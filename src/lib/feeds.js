@@ -5,6 +5,40 @@ import { api } from './api';
 import { startPolling } from './resume';
 
 const MAX_MESSAGES = 400;
+const MAX_SUPPORTERS = 500;
+const MAX_HISTORY = 1200; // 10 hours of stats at one point every 30 s
+
+// Saved on the overlay device per stream, so a reload (Camo, OBS) keeps the subathon time, credits
+// and viewer graph instead of starting from zero. Old streams are dropped after two days.
+const STORE_MS = 2 * 86400000;
+function load(kind, videoId) {
+  try {
+    const v = JSON.parse(localStorage.getItem(`sp:${kind}:${videoId}`) || 'null');
+    return v && Date.now() - v.at < STORE_MS ? v.list : [];
+  } catch {
+    return [];
+  }
+}
+function save(kind, videoId, list) {
+  try {
+    localStorage.setItem(`sp:${kind}:${videoId}`, JSON.stringify({ at: Date.now(), list }));
+    // Tidy up other streams' entries now and then.
+    if (Math.random() < 0.05)
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (!k?.startsWith('sp:')) continue;
+        const v = JSON.parse(localStorage.getItem(k) || 'null');
+        if (!v || Date.now() - v.at > STORE_MS) localStorage.removeItem(k);
+      }
+  } catch {
+    /* storage full or blocked: keep working from memory */
+  }
+}
+
+const SUPPORT_TYPES = new Set(['superChatEvent', 'superStickerEvent', 'newSponsorEvent', 'memberMilestoneChatEvent', 'membershipGiftingEvent']);
+const slim = ({ id, type, author, avatar, amount, micros, currency, level, months, gifts, text, publishedAt, at, backlog }) => ({
+  id, type, author, avatar, amount, micros, currency, level, months, gifts, text, publishedAt, at, backlog,
+});
 
 function createFeed(fetcher, every) {
   const feeds = new Map(); // key → { state, listeners, stop }
@@ -52,7 +86,16 @@ export const useChatFeed = createFeed(
     const seen = new Set((prev?.messages || []).map((m) => m.id));
     const at = Date.now();
     const fresh = data.messages.filter((m) => !seen.has(m.id)).map((m) => ({ ...m, at, backlog: first }));
+    // Every supporter event this stream (kept across reloads on this device).
+    let supporters = prev?.supporters || load('supporters', videoId);
+    const known = new Set(supporters.map((m) => m.id));
+    const newSupport = fresh.filter((m) => SUPPORT_TYPES.has(m.type) && !known.has(m.id));
+    if (newSupport.length) {
+      supporters = [...supporters, ...newSupport.map(slim)].slice(-MAX_SUPPORTERS);
+      save('supporters', videoId, supporters);
+    }
     return {
+      supporters,
       status: data.warning || 'live',
       startedAt: prev?.startedAt || at,
       messages: fresh.length ? [...(prev?.messages || []), ...fresh].slice(-MAX_MESSAGES) : prev?.messages || [],
@@ -63,8 +106,17 @@ export const useChatFeed = createFeed(
 );
 
 // Stream stats (viewers, likes, subscribers…). The server caches them, so polling stays cheap.
+// `history` keeps one point per poll for the viewer graph.
 export const useStats = createFeed(
-  async (videoId, _prev, signal) => ({ status: 'live', ...(await api.stats({ v: videoId }, signal)) }),
+  async (videoId, prev, signal) => {
+    const data = await api.stats({ v: videoId }, signal);
+    let history = prev?.history || load('history', videoId);
+    if (data.live !== false && (data.viewers != null || data.likes != null)) {
+      history = [...history, { t: Date.now(), viewers: data.viewers ?? null, likes: data.likes ?? null }].slice(-MAX_HISTORY);
+      save('history', videoId, history);
+    }
+    return { status: 'live', ...data, history };
+  },
   (s) => (s?.status === 'missing_key' ? 120000 : 30000),
 );
 

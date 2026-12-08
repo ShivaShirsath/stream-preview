@@ -1,69 +1,24 @@
 // Renderers for the widget layers declared in lib/widgets.js. In the studio (editor) the live
 // YouTube widgets show sample data so they cost no API quota; on stream they use the shared feeds.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useChatFeed, useNow, useStats } from '../lib/feeds';
-import { parseYouTubeId } from '../lib/layers';
-
-/* ---------- helpers ---------- */
-const textCss = (l) => ({
-  fontFamily: `'${l.font || 'Plus Jakarta Sans'}', system-ui, sans-serif`,
-  fontSize: l.fontSize,
-  fontWeight: l.weight,
-  color: l.color,
-  textAlign: l.align,
-  background: l.bg || 'transparent',
-  borderRadius: l.radius || 0,
-  textShadow: l.shadow ? '0 2px 4px rgba(0,0,0,.55), 0 6px 18px rgba(0,0,0,.35)' : 'none',
-});
-const justify = (align) => ({ left: 'flex-start', center: 'center', right: 'flex-end' })[align] || 'center';
-
-function alpha(color, a) {
-  const m = /^#([0-9a-f]{6})$/i.exec(color || '');
-  if (!m) return color;
-  const n = parseInt(m[1], 16);
-  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-}
-
-const nf = new Intl.NumberFormat('en');
-const fmtNum = (n) => (n === null || n === undefined || Number.isNaN(n) ? '—' : nf.format(n));
-function fmtDuration(ms) {
-  const t = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(t / 3600);
-  const m = Math.floor((t % 3600) / 60);
-  const s = String(t % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-}
-
-const KIND = {
-  superChatEvent: 'super',
-  superStickerEvent: 'sticker',
-  newSponsorEvent: 'member',
-  memberMilestoneChatEvent: 'milestone',
-  membershipGiftingEvent: 'gift',
-};
-const KIND_ICON = { super: '💸', sticker: '🎟️', member: '⭐', milestone: '🏅', gift: '🎁' };
-const kindOf = (m) => KIND[m.type];
-const eventDetail = (m) =>
-  ({ super: m.amount, sticker: m.amount, member: m.level ? `joined · ${m.level}` : 'new member', milestone: `${m.months} months`, gift: `gifted ${m.gifts}` })[kindOf(m)] || '';
-const fill = (tpl, m) =>
-  (tpl || '').replace(/\{(\w+)\}/g, (_, k) => String({ name: m.author, amount: m.amount, months: m.months, count: m.gifts, level: m.level }[k] ?? ''));
-
-const SAMPLE_EVENTS = [
-  { id: 'e1', type: 'superChatEvent', author: 'LunaWaves', amount: '₹500.00', micros: 500e6, text: 'Love the stream! 💜' },
-  { id: 'e2', type: 'newSponsorEvent', author: 'PixelPanda', level: 'Member' },
-  { id: 'e3', type: 'memberMilestoneChatEvent', author: 'NovaGamer', months: 6, text: 'Six months already!' },
-  { id: 'e4', type: 'membershipGiftingEvent', author: 'ByteRider', gifts: 5 },
-  { id: 'e5', type: 'superStickerEvent', author: 'KikiPlays', amount: '$2.00', micros: 2e6 },
-];
-const SAMPLE_STATS = { viewers: 1284, likes: 642, subscribers: 15400, views: 20512, startedAt: new Date(Date.now() - 4523000).toISOString(), live: true };
-
-// The layer's own YouTube URL, else the overlay's stream URL.
-function useLive(layer, stream, editor, { chat = false, stats = false } = {}) {
-  const videoId = parseYouTubeId(layer.video || stream?.video);
-  const feed = useChatFeed(videoId, chat && !editor);
-  const st = useStats(videoId, stats && !editor);
-  return { videoId, feed, stats: editor ? SAMPLE_STATS : st };
-}
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNow } from '../lib/feeds';
+import {
+  SAMPLE_EVENTS,
+  alpha,
+  eventDetail,
+  fill,
+  fmtDuration,
+  fmtNum,
+  justify,
+  KIND_ICON,
+  kindOf,
+  sessionCounts,
+  textCss,
+  useLive,
+  useSupportEvents,
+} from '../lib/widget-kit';
+import * as Extra from './WidgetsExtra';
+const { TickerTrack } = Extra;
 
 function Placeholder({ editor, children }) {
   return editor ? <div className="layer-empty">{children}</div> : null;
@@ -161,24 +116,8 @@ function Timer({ layer: l, stream, editor }) {
 }
 
 function Ticker({ layer: l }) {
-  const track = useRef(null);
-  const [dur, setDur] = useState(20);
   const items = (l.items || '').split('\n').map((s) => s.trim()).filter(Boolean);
-  const text = items.join(`  ${l.separator || '•'}  `) + `  ${l.separator || '•'}  `;
-  useLayoutEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    // The track holds the text twice; one copy's width over the speed is one loop.
-    setDur(Math.max(2, el.scrollWidth / 2 / Math.max(10, l.speed || 120)));
-  }, [text, l.speed, l.fontSize, l.font, l.weight]);
-  return (
-    <div className="w-ticker" style={{ ...textCss(l), textAlign: 'left' }}>
-      <div ref={track} className={`w-ticker-track ${l.direction === 'right' ? 'rev' : ''}`} style={{ animationDuration: `${dur}s` }}>
-        <span>{text}</span>
-        <span aria-hidden>{text}</span>
-      </div>
-    </div>
-  );
+  return <TickerTrack layer={l} items={items} />;
 }
 
 const PLATFORMS = {
@@ -220,13 +159,6 @@ function Socials({ layer: l }) {
 }
 
 /* ---------- YouTube live ---------- */
-function useSupportEvents(feed, editor, enabled) {
-  return useMemo(() => {
-    const list = editor ? SAMPLE_EVENTS : (feed?.messages || []).filter((m) => kindOf(m));
-    return list.filter((m) => enabled?.[kindOf(m)] !== false);
-  }, [feed, editor, enabled]);
-}
-
 function AlertCard({ layer: l, m }) {
   const tpl = { super: l.tplSuper, sticker: l.tplSuper, member: l.tplMember, milestone: l.tplMilestone, gift: l.tplGift }[kindOf(m)] || '{name}';
   // Highlight the viewer's name inside the template.
@@ -293,6 +225,24 @@ function Alerts({ layer: l, stream, editor }) {
     return () => clearInterval(t);
   }, [l.duration, l.sound, l.volume]);
 
+  // Read aloud (device voice), a moment after the alert sound starts.
+  useEffect(() => {
+    if (!current || !l.tts || !window.speechSynthesis) return undefined;
+    const tpl = { super: l.tplSuper, sticker: l.tplSuper, member: l.tplMember, milestone: l.tplMilestone, gift: l.tplGift }[kindOf(current)] || '{name}';
+    const msg = (current.text || '').replace(/:[\w-]+:/g, ' ').trim();
+    const words = l.ttsWhat === 'all' ? [fill(tpl, current), msg].filter(Boolean).join('. ') : msg;
+    if (!words) return undefined;
+    const t = setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(words.slice(0, 300));
+      u.lang = l.ttsLang || 'en-US';
+      u.rate = l.ttsRate || 1;
+      u.volume = l.volume ?? 0.7;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }, 700);
+    return () => clearTimeout(t);
+  }, [current?.id, current?.shownAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // In the studio, keep a sample on screen so the design can be edited.
   const show = current || (editor ? { ...SAMPLE_EVENTS[0], shownAt: mountedAt } : null);
   if (!show) return null;
@@ -319,14 +269,6 @@ function Events({ layer: l, stream, editor }) {
       {!events.length && <div className="w-row w-dim">Waiting for the first supporter…</div>}
     </div>
   );
-}
-
-function sessionCounts(feed) {
-  const msgs = feed?.messages || [];
-  return {
-    members: msgs.reduce((n, m) => n + (m.type === 'newSponsorEvent' ? 1 : m.type === 'membershipGiftingEvent' ? m.gifts || 0 : 0), 0),
-    supers: msgs.filter((m) => m.type === 'superChatEvent' || m.type === 'superStickerEvent').length,
-  };
 }
 
 function Goal({ layer: l, stream, editor }) {
@@ -362,14 +304,15 @@ function Stat({ layer: l, stream, editor }) {
   const now = useNow(l.metric === 'uptime' ? 1000 : 60000);
   const { feed, stats } = useLive(l, stream, editor, { chat: chatMetrics.includes(l.metric), stats: !chatMetrics.includes(l.metric) });
   const msgs = editor ? [...SAMPLE_EVENTS, { id: 'm', type: 'textMessageEvent', author: 'Viewer' }] : feed?.messages || [];
-  const supers = msgs.filter((m) => m.type === 'superChatEvent' || m.type === 'superStickerEvent');
+  const support = editor ? SAMPLE_EVENTS : feed?.supporters || [];
+  const supers = support.filter((m) => m.type === 'superChatEvent' || m.type === 'superStickerEvent');
   let value;
   switch (l.metric) {
     case 'uptime':
       value = stats?.startedAt ? fmtDuration(now - Date.parse(stats.startedAt)) : '—';
       break;
     case 'latestMember':
-      value = msgs.filter((m) => m.type === 'newSponsorEvent').at(-1)?.author || '—';
+      value = support.filter((m) => m.type === 'newSponsorEvent').at(-1)?.author || '—';
       break;
     case 'latestSuper': {
       const s = supers.at(-1);
@@ -530,6 +473,24 @@ function EmojiWall({ layer: l, stream, editor }) {
 }
 
 const RENDERERS = {
+  qrcode: Extra.QrCode,
+  counter: Extra.Counter,
+  weather: Extra.Weather,
+  schedule: Extra.Schedule,
+  scene: Extra.Scene,
+  lowerthird: Extra.LowerThird,
+  slideshow: Extra.Slideshow,
+  effects: Extra.Effects,
+  credits: Extra.Credits,
+  subathon: Extra.Subathon,
+  supticker: Extra.SupTicker,
+  livebadge: Extra.LiveBadge,
+  graph: Extra.Graph,
+  giveaway: Extra.Giveaway,
+  qna: Extra.Qna,
+  wordcloud: Extra.WordCloud,
+  hype: Extra.Hype,
+  wheel: Extra.Wheel,
   shape: Shape,
   video: Video,
   web: Web,
