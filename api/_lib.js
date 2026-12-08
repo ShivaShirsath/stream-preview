@@ -66,7 +66,8 @@ export function defaultConfig() {
   return {
     version: 1,
     updatedAt: 0,
-    canvas: { width: 1920, height: 1080 },
+    // Vertical 4K by default, filling whatever screen shows it (Camo, OBS, phone apps).
+    canvas: { width: 2160, height: 3840, mode: 'stretch' },
     layers: [],
   };
 }
@@ -112,8 +113,8 @@ export async function readConfig(user, opts) {
 }
 
 function canvasSize(c = {}) {
-  const width = clampInt(c.width, 240, 3840, 1920);
-  const height = clampInt(c.height, 240, width > 2160 ? 2160 : 3840, 1080);
+  const width = clampInt(c.width, 240, 3840, 2160);
+  const height = clampInt(c.height, 240, width > 2160 ? 2160 : 3840, 3840);
   return { width, height };
 }
 
@@ -127,8 +128,9 @@ export async function writeConfig(user, input) {
     canvas: {
       // Within 4K either way: each side 240–3840, and only one side may exceed 2160.
       ...canvasSize(input.canvas),
-      // How /:user/preview fills its screen: contain (fit), cover (fill + crop) or stretch (all edges).
-      fit: ['contain', 'cover', 'stretch'].includes(input.canvas?.fit) ? input.canvas.fit : 'contain',
+      // How /:user/preview fills its screen: stretch (full screen, default), contain (fit) or cover (crop).
+      // Stored as `mode`; the older `fit` field (default contain) is dropped so overlays fill the screen.
+      mode: ['contain', 'cover', 'stretch'].includes(input.canvas?.mode) ? input.canvas.mode : 'stretch',
     },
     layers: input.layers.slice(0, 100),
   };

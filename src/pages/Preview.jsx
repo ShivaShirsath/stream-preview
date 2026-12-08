@@ -6,21 +6,37 @@ import { USERS } from '../lib/layers';
 import { startPolling } from '../lib/resume';
 
 const POLL_MS = 2500;
+const MODES = ['stretch', 'contain', 'cover'];
+const urlMode = new URLSearchParams(window.location.search).get('mode');
+
+// The visible size of the web view, whichever measurement the host browser keeps up to date.
+const readViewport = () => ({
+  w: Math.max(1, window.innerWidth || document.documentElement.clientWidth),
+  h: Math.max(1, window.innerHeight || document.documentElement.clientHeight),
+});
 
 export default function Preview() {
   const user = (useParams().username || '').toLowerCase();
   const [config, setConfig] = useState(null);
   const [error, setError] = useState('');
-  const [viewport, setViewport] = useState({ w: window.innerWidth, h: window.innerHeight });
+  const [viewport, setViewport] = useState(readViewport);
   const updatedAt = useRef(0);
 
   useEffect(() => {
     document.documentElement.classList.add('overlay-mode');
-    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    // Web views (Camo, OBS, phone apps) resize in different ways: watch all of them.
+    const onResize = () => setViewport(readViewport());
+    const ro = new ResizeObserver(onResize);
+    ro.observe(document.documentElement);
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
     return () => {
       document.documentElement.classList.remove('overlay-mode');
+      ro.disconnect();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
     };
   }, []);
 
@@ -46,8 +62,10 @@ export default function Preview() {
   if (!USERS.includes(user)) return <div className="overlay-error">Unknown overlay “{user}”</div>;
   if (!config) return error ? <div className="overlay-error">{error}</div> : null;
 
-  // contain: whole canvas visible, centred · cover: fills the screen, edges cropped · stretch: touches all four edges
-  const { width, height, fit = 'contain' } = config.canvas;
+  // stretch (default): fills the whole view, touching all four edges · contain: whole canvas visible,
+  // centred · cover: fills the view with the edges cropped. ?mode=… in the URL overrides the saved one.
+  const { width, height } = config.canvas;
+  const fit = MODES.includes(urlMode) ? urlMode : MODES.includes(config.canvas.mode) ? config.canvas.mode : 'stretch';
   let sx = viewport.w / width;
   let sy = viewport.h / height;
   if (fit === 'contain') sx = sy = Math.min(sx, sy);

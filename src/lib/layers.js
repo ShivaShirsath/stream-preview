@@ -24,6 +24,7 @@ export const LOOP_ANIMATIONS = [
 ];
 
 export const CANVAS_PRESETS = [
+  [2160, 3840, '4K vertical · 9:16'],
   [1920, 1080, '1080p · 16:9'],
   [1280, 720, '720p · 16:9'],
   [2560, 1440, '1440p · 16:9'],
@@ -41,11 +42,14 @@ export const CANVAS_MAX_SHORT = 2160;
 // Largest allowed value for one side, given the other side.
 export const canvasMaxFor = (other) => (other > CANVAS_MAX_SHORT ? CANVAS_MAX_SHORT : CANVAS_MAX);
 
-// How the overlay fills the OBS browser source (/:user/preview).
+// Default canvas for new overlays: vertical 4K, full screen.
+export const DEFAULT_CANVAS = { width: 2160, height: 3840, mode: 'stretch' };
+
+// How the overlay fills the web view / browser source showing /:user/preview.
 export const FIT_MODES = [
+  ['stretch', 'Full screen: fill the whole view (recommended)'],
   ['contain', 'Fit: keep ratio, centred'],
   ['cover', 'Fill: keep ratio, crop edges'],
-  ['stretch', 'Stretch: touch all four edges'],
 ];
 
 export const FONTS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Bebas Neue', 'Montserrat', 'Arial', 'Georgia', 'Courier New'];
@@ -74,16 +78,22 @@ export const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+// New layers are sized for the canvas: k = 1 on a 1080p-short-side canvas, 2 on 4K.
+// Vertical canvases get full-width chat and text near the bottom.
 export function createLayer(type, canvas, count) {
+  const { width: W, height: H } = canvas;
+  const k = Math.min(W, H) / 1080;
+  const px = (n) => Math.round(n * k);
+  const vertical = H > W;
   const base = {
     id: uid(),
     type,
     name: `${LAYER_TYPES[type].label} ${count + 1}`,
     visible: true,
-    x: 80,
-    y: 80,
-    w: 400,
-    h: 300,
+    x: px(80),
+    y: px(80),
+    w: px(400),
+    h: px(300),
     rotation: 0,
     opacity: 1,
     radius: 0,
@@ -93,19 +103,20 @@ export function createLayer(type, canvas, count) {
     case 'image':
       return { ...base, src: '', fit: 'contain' };
     case 'svg':
-      return { ...base, w: 320, h: 120, svg: SAMPLE_SVG, anim: { ...base.anim, enter: 'bounce-in' } };
+      return { ...base, w: px(320), h: px(120), svg: SAMPLE_SVG, anim: { ...base.anim, enter: 'bounce-in' } };
     case 'text':
       return {
         ...base,
-        y: canvas.height - 200,
-        w: 900,
-        h: 120,
+        x: Math.round(W * 0.06),
+        y: H - px(vertical ? 520 : 200),
+        w: Math.round(W * 0.88),
+        h: px(120),
         text: 'Welcome to the stream!',
-        fontSize: 64,
+        fontSize: px(64),
         color: '#ffffff',
         weight: 800,
         font: 'Plus Jakarta Sans',
-        align: 'left',
+        align: vertical ? 'center' : 'left',
         shadow: true,
         bg: '',
         anim: { ...base.anim, enter: 'slide-right' },
@@ -113,16 +124,15 @@ export function createLayer(type, canvas, count) {
     case 'chat':
       return {
         ...base,
-        x: canvas.width - 560,
-        y: 120,
-        w: 500,
-        h: Math.min(720, canvas.height - 200),
+        ...(vertical
+          ? { x: Math.round(W * 0.04), y: Math.round(H * 0.55), w: Math.round(W * 0.92), h: Math.round(H * 0.3) }
+          : { x: W - px(560), y: px(120), w: px(500), h: Math.min(px(720), H - px(200)) }),
         anim: { ...base.anim, enter: 'slide-left' },
         chat: {
           mode: 'api',
           video: '',
           theme: 'glass',
-          fontSize: 22,
+          fontSize: px(22),
           maxMessages: 12,
           avatars: true,
           hideAfter: 0,

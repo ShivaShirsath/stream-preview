@@ -344,7 +344,7 @@ function CanvasSettings({ canvas, onChange }) {
   const isPreset = CANVAS_PRESETS.some(([w, h]) => `${w}x${h}` === key);
   const [customPicked, setCustomPicked] = useState(false);
   const custom = customPicked || !isPreset;
-  const fit = canvas.fit || 'contain';
+  const fit = canvas.mode || 'stretch';
   // Typing a size that happens to match a preset keeps the custom inputs open.
   const setCustom = (patch) => {
     setCustomPicked(true);
@@ -385,11 +385,11 @@ function CanvasSettings({ canvas, onChange }) {
         </div>
       )}
       {custom && <small className="muted">Up to 4K: 3840×2160 landscape or 2160×3840 portrait.</small>}
-      <Select label="In OBS, the overlay should" value={fit} onChange={(next) => onChange({ fit: next })} options={FIT_MODES} />
+      <Select label="On stream (Camo, OBS, apps), the overlay should" value={fit} onChange={(mode) => onChange({ mode })} options={FIT_MODES} />
       <small className="muted">
         {fit === 'stretch'
-          ? 'Any Browser Source size works: the canvas stretches to touch every edge (content stretches too).'
-          : `In OBS: Browser Source → URL above, width ${canvas.width}, height ${canvas.height}.`}
+          ? `Fills any web view edge to edge. In Camo use "Fill canvas"; in OBS set the Browser Source to ${canvas.width}×${canvas.height} (or any size).`
+          : `Set the web view / Browser Source to ${canvas.width}×${canvas.height} so nothing is letterboxed or cropped.`}
       </small>
     </>
   );
