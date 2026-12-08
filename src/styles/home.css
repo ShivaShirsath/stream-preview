@@ -644,3 +644,10 @@ a.hash:hover {
     animation: none;
   }
 }
+
+.widget-group + .widget-group {
+  margin-top: 14px;
+}
+.widget-group .details-label {
+  margin: 0 0 8px;
+}

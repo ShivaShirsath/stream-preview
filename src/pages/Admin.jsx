@@ -11,11 +11,10 @@ import {
   FIT_MODES,
   ENTER_ANIMATIONS,
   FONTS,
-  LAYER_TYPES,
   LOOP_ANIMATIONS,
-  createLayer,
   parseYouTubeId,
 } from '../lib/layers';
+import { ALL_TYPES, GROUPS, WIDGETS, createAnyLayer, typeInfo } from '../lib/widgets';
 
 const SAVE_DEBOUNCE_MS = 1200;
 
@@ -77,7 +76,8 @@ function Range({ label, value, onChange, min, max, step, format = (v) => v }) {
 }
 
 /* ---------- inspector ---------- */
-function ImageInspector({ layer, update, user }) {
+// Uploads a file to Vercel Blob (images, videos, sounds) and hands back its public URL.
+function useUploader(user, onDone) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const onFile = async (file) => {
@@ -92,13 +92,18 @@ function ImageInspector({ layer, update, user }) {
         clientPayload: session.token,
         contentType: file.type,
       });
-      update({ src: blob.url });
+      onDone(blob.url);
     } catch (e) {
       setErr(e.message || 'Upload failed');
     } finally {
       setBusy(false);
     }
   };
+  return { busy, err, onFile };
+}
+
+function ImageInspector({ layer, update, user }) {
+  const { busy, err, onFile } = useUploader(user, (src) => update({ src }));
   return (
     <>
       <Field label="Image URL" hint="PNG, transparent PNG/WebP, GIF, APNG, animated WebP or SVG">
@@ -240,6 +245,163 @@ function ChatInspector({ layer, update }) {
   );
 }
 
+// URL box + upload button for widget media (alert GIFs, sounds, videos).
+function MediaField({ field, value, onChange, user }) {
+  const { busy, err, onFile } = useUploader(user, onChange);
+  return (
+    <>
+      <Field label={field.label} hint={field.hint}>
+        <input className="clay-input" value={value || ''} placeholder={field.placeholder || 'https://…'} onChange={(e) => onChange(e.target.value.trim())} />
+      </Field>
+      <label className={`clay-btn sm block ${busy ? 'busy' : ''}`}>
+        {busy ? 'Uploading…' : '⬆️ Upload file'}
+        <input hidden type="file" accept={field.accept} onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
+      </label>
+      {err && <div className="alert">{err}</div>}
+    </>
+  );
+}
+
+const toLocalInput = (iso) => {
+  const d = new Date(iso || Date.now());
+  return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const hexOf = (c, fallback) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : fallback);
+const rgba = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
+// Builds a widget's settings from its `fields` list in lib/widgets.js. `half` fields pair up in two columns.
+function SchemaFields({ layer, update, user }) {
+  const fields = WIDGETS[layer.type].fields.filter((f) => !f.hideIf?.(layer));
+  const control = (f, i) => {
+    const v = layer[f.key];
+    const set = (val) => update({ [f.key]: val });
+    switch (f.type) {
+      case undefined:
+        return (
+          <div key={i} className="schema-section">
+            <h4>{f.section}</h4>
+            {f.hint && <small className="muted">{f.hint}</small>}
+          </div>
+        );
+      case 'text':
+        return (
+          <Field key={i} label={f.label} hint={f.hint}>
+            <input className="clay-input" value={v ?? ''} placeholder={f.placeholder} onChange={(e) => set(e.target.value)} />
+          </Field>
+        );
+      case 'textarea':
+        return (
+          <Field key={i} label={f.label} hint={f.hint}>
+            <textarea className="clay-input" rows={f.rows || 3} value={v ?? ''} onChange={(e) => set(e.target.value)} />
+          </Field>
+        );
+      case 'number':
+        return <Num key={i} label={f.label} value={v} min={f.min} max={f.max} step={f.step} onChange={set} />;
+      case 'color':
+        return (
+          <Field key={i} label={f.label}>
+            <input className="clay-input color" type="color" value={hexOf(v, '#ffffff')} onChange={(e) => set(e.target.value)} />
+          </Field>
+        );
+      case 'colorOptional':
+        return (
+          <div key={i} className="schema-optional">
+            <Toggle label={f.label} checked={!!v} onChange={(on) => set(on ? f.fallback : '')} />
+            {!!v && (
+              <input
+                className="clay-input color"
+                type="color"
+                title="Background colour (60% opacity)"
+                value={hexOf(v, '#0f0a28')}
+                onChange={(e) => set(rgba(e.target.value, 0.6))}
+              />
+            )}
+          </div>
+        );
+      case 'select':
+        return (
+          <Select
+            key={i}
+            label={f.label}
+            value={String(v)}
+            onChange={(val) => set(f.number ? Number(val) : val)}
+            options={f.options.map(([ov, ol]) => [String(ov), ol])}
+          />
+        );
+      case 'toggle':
+        return <Toggle key={i} label={f.label} checked={v} onChange={set} />;
+      case 'range':
+        return (
+          <Range
+            key={i}
+            label={f.label}
+            value={v ?? f.min}
+            min={f.min}
+            max={f.max}
+            step={f.step}
+            onChange={set}
+            format={(x) => (f.percent ? `${Math.round(x * 100)}%` : `${x}${f.unit || ''}`)}
+          />
+        );
+      case 'datetime':
+        return (
+          <Field key={i} label={f.label} hint={f.hint}>
+            <input className="clay-input" type="datetime-local" value={toLocalInput(v)} onChange={(e) => e.target.value && set(new Date(e.target.value).toISOString())} />
+          </Field>
+        );
+      case 'checks':
+        return (
+          <Field key={i} label={f.label}>
+            <div className="schema-checks">
+              {f.options.map(([ck, cl]) => (
+                <Toggle key={ck} label={cl} checked={v?.[ck] !== false} onChange={(on) => set({ ...v, [ck]: on })} />
+              ))}
+            </div>
+          </Field>
+        );
+      case 'media':
+        return <MediaField key={i} field={f} value={v} onChange={set} user={user} />;
+      case 'action':
+        return (
+          <div key={i} className="schema-action">
+            <button type="button" className="clay-btn primary block" onClick={() => update(f.patch(layer))}>
+              {f.label}
+            </button>
+            {f.hint && <small className="muted">{f.hint}</small>}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+  const out = [];
+  let pair = [];
+  const flush = () => {
+    if (pair.length) out.push(<div className="grid-2" key={`g${out.length}`}>{pair}</div>);
+    pair = [];
+  };
+  fields.forEach((f, i) => {
+    const el = control(f, i);
+    if (f.half) {
+      pair.push(el);
+      if (pair.length === 2) flush();
+    } else {
+      flush();
+      out.push(el);
+    }
+  });
+  flush();
+  return (
+    <>
+      {WIDGETS[layer.type].desc && <p className="muted schema-desc">{WIDGETS[layer.type].desc}</p>}
+      {out}
+    </>
+  );
+}
+
 function Inspector({ layer, update, user, canvas }) {
   if (!layer)
     return (
@@ -256,7 +418,7 @@ function Inspector({ layer, update, user, canvas }) {
     <div className="inspector-scroll">
       <section className="panel-section">
         <h3>
-          {LAYER_TYPES[layer.type].icon} {LAYER_TYPES[layer.type].label}
+          {typeInfo(layer.type).icon} {typeInfo(layer.type).label}
         </h3>
         <Field label="Layer name">
           <input className="clay-input" value={layer.name} onChange={(e) => update({ name: e.target.value })} />
@@ -270,6 +432,7 @@ function Inspector({ layer, update, user, canvas }) {
         {layer.type === 'svg' && <SvgInspector layer={layer} update={update} />}
         {layer.type === 'text' && <TextInspector layer={layer} update={update} />}
         {layer.type === 'chat' && <ChatInspector layer={layer} update={update} />}
+        {WIDGETS[layer.type] && <SchemaFields layer={layer} update={update} user={user} />}
       </section>
 
       <section className="panel-section">
@@ -395,6 +558,13 @@ function CanvasSettings({ canvas, onChange }) {
   );
 }
 
+const streamHint = (video) =>
+  !video
+    ? 'Chat, alerts, goals, stats, polls and the emoji wall follow this stream.'
+    : parseYouTubeId(video)
+      ? `✅ Video ID ${parseYouTubeId(video)} · used by every live widget`
+      : '⚠️ Could not find a video ID';
+
 /* ---------- main admin ---------- */
 export default function Admin({ user, onLogout }) {
   const [config, setConfig] = useState(null);
@@ -404,6 +574,7 @@ export default function Admin({ user, onLogout }) {
   const [loadError, setLoadError] = useState('');
   const [copied, setCopied] = useState(false);
   const [scale, setScale] = useState(0.4);
+  const [addGroup, setAddGroup] = useState(GROUPS[0]);
   const stageWrap = useRef(null);
   const dirty = useRef(false);
   const saveTimer = useRef(null);
@@ -462,7 +633,7 @@ export default function Admin({ user, onLogout }) {
   );
 
   const addLayer = (type) => {
-    const layer = createLayer(type, config.canvas, config.layers.filter((l) => l.type === type).length);
+    const layer = createAnyLayer(type, config.canvas, config.layers.filter((l) => l.type === type).length);
     change((c) => ({ ...c, layers: [...c.layers, layer] }));
     setSelectedId(layer.id);
   };
@@ -610,13 +781,23 @@ export default function Admin({ user, onLogout }) {
         <GlassSurface />
         <section className="panel-section">
           <h3>Add layer</h3>
-          <div className="add-grid">
-            {Object.entries(LAYER_TYPES).map(([type, t]) => (
-              <button key={type} className="clay-tile" onClick={() => addLayer(type)}>
-                <span className="tile-icon">{t.icon}</span>
-                {t.label}
+          {/* Widgets are grouped in tabs so 18 types fit the panel */}
+          <div className="add-tabs" role="tablist">
+            {GROUPS.map((g) => (
+              <button key={g} role="tab" aria-selected={addGroup === g} className={`add-tab ${addGroup === g ? 'active' : ''}`} onClick={() => setAddGroup(g)}>
+                {g}
               </button>
             ))}
+          </div>
+          <div className="add-grid">
+            {Object.entries(ALL_TYPES)
+              .filter(([, t]) => t.group === addGroup)
+              .map(([type, t]) => (
+                <button key={type} className="clay-tile" onClick={() => addLayer(type)} title={t.desc}>
+                  <span className="tile-icon">{t.icon}</span>
+                  {t.label}
+                </button>
+              ))}
           </div>
         </section>
         <section className="panel-section grow">
@@ -635,7 +816,7 @@ export default function Admin({ user, onLogout }) {
                 >
                   {l.visible ? '👁' : '🚫'}
                 </button>
-                <span className="layer-icon">{LAYER_TYPES[l.type].icon}</span>
+                <span className="layer-icon">{typeInfo(l.type).icon}</span>
                 <span className="layer-name">{l.name}</span>
                 <span className="layer-actions" onClick={(e) => e.stopPropagation()}>
                   <button title="Bring forward" onClick={() => moveLayer(l.id, 1)}>
@@ -654,6 +835,17 @@ export default function Admin({ user, onLogout }) {
               </li>
             ))}
           </ul>
+        </section>
+        <section className="panel-section">
+          <h3>YouTube stream</h3>
+          <Field label="Live video URL" hint={streamHint(config.stream?.video)}>
+            <input
+              className="clay-input"
+              value={config.stream?.video || ''}
+              placeholder="https://youtube.com/live/…"
+              onChange={(e) => change((c) => ({ ...c, stream: { ...c.stream, video: e.target.value } }))}
+            />
+          </Field>
         </section>
         <section className="panel-section">
           <h3>Canvas</h3>

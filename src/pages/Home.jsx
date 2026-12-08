@@ -6,23 +6,21 @@ import GlassSurface from '../components/GlassSurface';
 import Logo from '../components/Logo';
 import timeline from '../data/timeline.json';
 import { ENTER_ANIMATIONS, LOOP_ANIMATIONS, USERS } from '../lib/layers';
+import { ALL_TYPES, GROUPS } from '../lib/widgets';
 import '../styles/admin.css';
 import '../styles/home.css';
 
 const REPO = 'https://github.com/ShivaShirsath/stream-preview';
 
 const STEPS = [
-  ['Design', 'Sign in to the admin studio and lay out layers on a 1080p (or 720p, 1440p, vertical) canvas. Drag, resize, rotate, animate.'],
+  ['Design', 'Sign in to the admin studio and lay out widgets on a vertical 4K canvas (or 1080p, 4K, square, custom). Drag, resize, rotate, animate.'],
   ['Autosave', 'Every edit is saved automatically to Vercel Blob, so there is no publish button to forget.'],
-  ['Go live', 'Add your /<name>/preview link as a Browser Source in OBS or Streamlabs. It is transparent and checks for changes every 2.5 s, so edits show up within seconds.'],
+  ['Go live', 'Add your /<name>/preview link as a web overlay in Camo Studio, or a Browser Source in OBS. It fills the whole view, stays transparent and picks up edits within seconds.'],
 ];
 
-const WIDGETS = [
-  ['🖼️', 'Image / GIF', 'PNG, JPEG, GIF, APNG, WebP, AVIF. Paste a URL or upload up to 25 MB. Transparency is kept.'],
-  ['✨', 'Animated SVG', 'CSS/SMIL animations play. It is drawn as an image, so scripts never run.'],
-  ['🔤', 'Text', 'Banners and lower thirds: font, weight, colour, alignment, shadow and background.'],
-  ['💬', 'YouTube live chat', 'Styled transparent chat (glass, clay bubbles or minimal) with avatars, badges and auto-hide, or the zero-setup embed.'],
-];
+// Every layer type, straight from the studio's catalogue (lib/widgets.js), grouped like the studio.
+const WIDGET_GROUPS = GROUPS.map((g) => [g, Object.values(ALL_TYPES).filter((t) => t.group === g)]);
+const WIDGET_COUNT = Object.keys(ALL_TYPES).length;
 
 const STACK = [
   ['React 19 + Vite 8', 'Single-page app with React Router 7. The studio and this page are lazy-loaded, so the overlay page stays small.'],
@@ -63,19 +61,24 @@ const SECTIONS = [
     id: 'widgets',
     icon: '🧩',
     title: 'Widgets',
-    hint: 'Images, SVG, text, live chat',
+    hint: `${WIDGET_COUNT} widgets: alerts, goals, polls, timers, chat…`,
     body: (
       <>
-        <div className="grid-cards">
-          {WIDGETS.map(([icon, title, text]) => (
-            <div key={title} className="glass-card feature" data-glass>
-              <GlassSurface />
-              <span className="feature-icon">{icon}</span>
-              <h3>{title}</h3>
-              <p className="muted">{text}</p>
+        {WIDGET_GROUPS.map(([group, list]) => (
+          <div key={group} className="widget-group">
+            <p className="details-label">{group}</p>
+            <div className="grid-cards">
+              {list.map((t) => (
+                <div key={t.label} className="glass-card feature" data-glass>
+                  <GlassSurface />
+                  <span className="feature-icon">{t.icon}</span>
+                  <h3>{t.label}</h3>
+                  <p className="muted">{t.desc}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
         <p className="muted note">
           Every layer has position, size, rotation, opacity and corner radius, plus {ENTER_ANIMATIONS.length - 1} enter and{' '}
           {LOOP_ANIMATIONS.length - 1} loop animations ({LOOP_ANIMATIONS.slice(1).map(([, l]) => l.toLowerCase()).join(', ')}).

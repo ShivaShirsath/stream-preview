@@ -516,8 +516,11 @@ select.clay-input {
 }
 .panel-section.grow {
   flex: 1;
-  min-height: 0;
+  min-height: 140px;
   overflow: auto;
+}
+.layers-panel {
+  overflow-y: auto;
 }
 .panel-section h3 {
   margin: 0 0 4px;
@@ -534,9 +537,36 @@ select.clay-input {
 
 .add-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
   margin-top: 10px;
+}
+/* Group tabs above the widget tiles */
+.add-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px;
+  border-radius: 14px;
+  box-shadow: var(--clay-hollow, inset 0 2px 6px rgba(80, 60, 140, 0.18));
+}
+.add-tab {
+  flex: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 6px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.add-tab.active {
+  background: var(--clay-bg);
+  box-shadow: var(--clay-shadow);
 }
 .clay-tile {
   appearance: none;
@@ -564,7 +594,46 @@ select.clay-input {
   transform: none;
 }
 .tile-icon {
-  font-size: 22px;
+  font-size: 20px;
+}
+.add-grid .clay-tile {
+  font-size: 11px;
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  gap: 4px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* Widget settings generated from lib/widgets.js */
+.schema-desc {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+}
+.schema-section {
+  margin: 14px 0 6px;
+}
+.schema-section h4 {
+  margin: 0;
+}
+.schema-optional {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.schema-optional .clay-input.color {
+  width: 64px;
+  flex: none;
+}
+.schema-checks {
+  display: grid;
+  gap: 6px;
+}
+.schema-action {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
 }
 
 .layer-list {
