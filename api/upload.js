@@ -1,4 +1,4 @@
-// Issues client-upload tokens so the admin panel can upload images/GIFs/SVGs straight to Vercel Blob.
+// Issues client-upload tokens so the admin panel can upload images, videos and sounds straight to Vercel Blob.
 import { handleUpload } from '@vercel/blob/client';
 import { json, verifyToken } from './_lib.js';
 
@@ -10,6 +10,13 @@ const ALLOWED = [
   'image/apng',
   'image/avif',
   'image/svg+xml',
+  // Video layers and alert sounds
+  'video/mp4',
+  'video/webm',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/wav',
+  'audio/mp4',
 ];
 
 export async function POST(request) {

@@ -132,6 +132,8 @@ export async function writeConfig(user, input) {
       // Stored as `mode`; the older `fit` field (default contain) is dropped so overlays fill the screen.
       mode: ['contain', 'cover', 'stretch'].includes(input.canvas?.mode) ? input.canvas.mode : 'stretch',
     },
+    // The YouTube live stream every widget (chat, alerts, goals, stats) follows unless it sets its own.
+    stream: { video: String(input.stream?.video || '').slice(0, 300) },
     layers: input.layers.slice(0, 100),
   };
   const body = JSON.stringify(config);

@@ -37,6 +37,9 @@ async function save(key, value) {
   }
 }
 
+// Supporter events are kept even without a message (new members, gifted memberships…).
+const EVENT_TYPES = new Set(['superChatEvent', 'superStickerEvent', 'newSponsorEvent', 'memberMilestoneChatEvent', 'membershipGiftingEvent', 'giftMembershipReceivedEvent']);
+
 const mapMessage = (item) => {
   const s = item.snippet || {};
   const a = item.authorDetails || {};
@@ -45,7 +48,13 @@ const mapMessage = (item) => {
     type: s.type,
     text: s.displayMessage || s.textMessageDetails?.messageText || '',
     amount: s.superChatDetails?.amountDisplayString || s.superStickerDetails?.amountDisplayString || '',
+    micros: Number(s.superChatDetails?.amountMicros || s.superStickerDetails?.amountMicros || 0),
+    currency: s.superChatDetails?.currency || s.superStickerDetails?.currency || '',
     tier: s.superChatDetails?.tier || s.superStickerDetails?.tier || 0,
+    // Membership events (for alerts, event lists and goals)
+    level: s.newSponsorDetails?.memberLevelName || s.memberMilestoneChatDetails?.memberLevelName || '',
+    months: s.memberMilestoneChatDetails?.memberMonth || 0,
+    gifts: s.membershipGiftingDetails?.giftMembershipsCount || 0,
     publishedAt: s.publishedAt,
     author: a.displayName,
     avatar: a.profileImageUrl,
@@ -135,7 +144,7 @@ async function fetchUpstream(videoId, state, key) {
     // A stale chat id (stream restarted) is re-resolved on the next fetch.
     return { error: reason, message: data?.error?.message, resetChat: reason === 'liveChatNotFound' };
   }
-  const fresh = (data.items || []).map(mapMessage).filter((m) => m.text || m.amount);
+  const fresh = (data.items || []).map(mapMessage).filter((m) => m.text || m.amount || EVENT_TYPES.has(m.type));
   fresh.sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt)); // keep chronological order
   return {
     chatId,

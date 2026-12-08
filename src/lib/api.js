@@ -50,5 +50,6 @@ export const api = {
   saveMine: (config) => request('/api/admin/overlay', { method: 'PUT', body: config, auth: true }),
   overlay: (user, since, signal) => request(`/api/overlay/${user}${since ? `?since=${since}` : ''}`, { timeout: 10000, signal }),
   chatStatus: () => request('/api/chat?status=1'),
+  stats: (params, signal) => request(`/api/stats?${new URLSearchParams(params)}`, { timeout: 10000, signal }),
   chat: (params, signal) => request(`/api/chat?${new URLSearchParams(params)}`, { timeout: 10000, signal }),
 };
