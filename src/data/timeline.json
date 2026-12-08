@@ -1,10 +1,10 @@
 {
   "totals": {
-    "commits": 28,
-    "aiCommits": 28,
-    "insertions": 5742,
+    "commits": 30,
+    "aiCommits": 30,
+    "insertions": 5900,
     "firstAt": "2026-12-07T16:08:05+05:30",
-    "lastAt": "2026-12-07T21:46:02+05:30"
+    "lastAt": "2026-12-08T10:40:43+05:30"
   },
   "commits": [
     {
@@ -286,6 +286,26 @@
       "files": 3,
       "insertions": 106,
       "deletions": 8
+    },
+    {
+      "hash": "28177c5",
+      "date": "2026-12-07T21:46:16+05:30",
+      "subject": "Refresh the AI build timeline",
+      "summary": "",
+      "ai": true,
+      "files": 1,
+      "insertions": 44,
+      "deletions": 4
+    },
+    {
+      "hash": "c8443d6",
+      "date": "2026-12-08T10:40:43+05:30",
+      "subject": "Keep overlays live after the streaming app returns from the background",
+      "summary": "Mobile streaming apps pause their web view while in the background. A poll",
+      "ai": true,
+      "files": 4,
+      "insertions": 114,
+      "deletions": 29
     }
   ]
 }
