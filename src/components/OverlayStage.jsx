@@ -1,8 +1,10 @@
 import { useRef } from 'react';
 import ChatLayer from './ChatLayer';
+import Widget from './Widgets';
+import { WIDGETS } from '../lib/widgets';
 import { svgToDataUri } from '../lib/layers';
 
-function LayerContent({ layer, editor }) {
+function LayerContent({ layer, editor, stream }) {
   const radius = layer.radius || 0;
   switch (layer.type) {
     case 'image':
@@ -38,13 +40,14 @@ function LayerContent({ layer, editor }) {
         </div>
       );
     case 'chat':
-      return <ChatLayer layer={layer} editor={editor} />;
+      return <ChatLayer layer={layer} editor={editor} stream={stream} />;
     default:
-      return null;
+      // Widgets (clock, alerts, goals, polls…) render from components/Widgets.jsx
+      return WIDGETS[layer.type] ? <Widget layer={layer} editor={editor} stream={stream} /> : null;
   }
 }
 
-function LayerBox({ layer, editor, selected, onPointerDown }) {
+function LayerBox({ layer, editor, selected, onPointerDown, stream }) {
   const a = layer.anim || {};
   return (
     <div
@@ -66,7 +69,7 @@ function LayerBox({ layer, editor, selected, onPointerDown }) {
           className={`fill anim-enter-${a.enter || 'none'}`}
           style={{ animationDuration: `${a.duration ?? 0.8}s`, animationDelay: `${a.delay || 0}s` }}
         >
-          <LayerContent layer={layer} editor={editor} />
+          <LayerContent layer={layer} editor={editor} stream={stream} />
         </div>
       </div>
       {editor && selected && (
@@ -135,7 +138,7 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
       onPointerDown={editor ? () => onSelect?.(null) : undefined}
     >
       {layers.map((layer) => (
-        <LayerBox key={layer.id} layer={layer} editor={editor} selected={selectedId === layer.id} onPointerDown={onPointerDown} />
+        <LayerBox key={layer.id} layer={layer} editor={editor} selected={selectedId === layer.id} onPointerDown={onPointerDown} stream={config.stream} />
       ))}
     </div>
   );

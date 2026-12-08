@@ -18,6 +18,15 @@ const SAMPLE = [
   { id: 's6', author: 'ByteRider', text: 'GG 👏 :virtualhug: :cat-orange-whistling:' },
 ];
 
+// Supporter events that arrive without a message.
+const EVENT_TEXT = {
+  newSponsorEvent: (m) => `just became a member${m.level ? ` (${m.level})` : ''} 🎉`,
+  membershipGiftingEvent: (m) => `gifted ${m.gifts} memberships 🎁`,
+  giftMembershipReceivedEvent: () => 'received a gifted membership 🎁',
+  memberMilestoneChatEvent: (m) => `member for ${m.months} months 🏅`,
+  superStickerEvent: () => 'sent a Super Sticker',
+};
+
 function initials(name = '?') {
   return name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 1).toUpperCase() || '?';
 }
@@ -52,7 +61,7 @@ function Message({ m, chat, fading, emojis }) {
           {m.amount && <i className="chat-badge amount">{m.amount}</i>}
         </span>
         <span className="chat-text">
-          <MessageText text={m.text} emojis={emojis} />
+          {m.text ? <MessageText text={m.text} emojis={emojis} /> : EVENT_TEXT[m.type]?.(m)}
         </span>
       </div>
     </div>
@@ -139,9 +148,10 @@ const STATUS_TEXT = {
   error: 'Chat connection problem — retrying…',
 };
 
-export default function ChatLayer({ layer, editor }) {
+export default function ChatLayer({ layer, editor, stream }) {
   const chat = layer.chat || {};
-  const videoId = parseYouTubeId(chat.video);
+  // The layer's own video, else the overlay's YouTube stream URL.
+  const videoId = parseYouTubeId(chat.video || stream?.video);
   const showLive = !editor || chat.liveInEditor;
   const { messages, emojis, status, isFading } = useLiveChat(videoId, chat, chat.mode === 'api' && showLive);
   const [host, setHost] = useState('');

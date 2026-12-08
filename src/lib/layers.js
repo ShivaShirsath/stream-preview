@@ -76,7 +76,7 @@ export const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
   <text x="150" y="58" font-family="Arial Black,Arial,sans-serif" font-size="38" font-weight="900" fill="#fff" text-anchor="middle">LIVE</text>
 </svg>`;
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+export const uid = () => Math.random().toString(36).slice(2, 10);
 
 // New layers are sized for the canvas: k = 1 on a 1080p-short-side canvas, 2 on 4K.
 // Vertical canvases get full-width chat and text near the bottom.
