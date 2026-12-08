@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import OverlayStage from '../components/OverlayStage';
 import { api } from '../lib/api';
 import { USERS } from '../lib/layers';
+import { startPolling } from '../lib/resume';
 
 const POLL_MS = 2500;
 
@@ -25,27 +26,21 @@ export default function Preview() {
 
   useEffect(() => {
     if (!USERS.includes(user)) return undefined;
-    let stopped = false;
-    let timer;
-    const tick = async () => {
+    // Never stalls: requests time out, and when the streaming app returns from the background
+    // (or the page was frozen) a fresh poll runs immediately. See lib/resume.js.
+    return startPolling(async (signal) => {
       try {
-        const data = await api.overlay(user, updatedAt.current);
-        if (stopped) return;
+        const data = await api.overlay(user, updatedAt.current, signal);
         if (!data.unchanged) {
           updatedAt.current = data.updatedAt;
           setConfig(data);
         }
         setError('');
       } catch (err) {
-        if (!stopped) setError(err.message);
+        if (!err.aborted) setError(err.message);
       }
-      if (!stopped) timer = setTimeout(tick, POLL_MS);
-    };
-    tick();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
+      return POLL_MS;
+    });
   }, [user]);
 
   if (!USERS.includes(user)) return <div className="overlay-error">Unknown overlay “{user}”</div>;

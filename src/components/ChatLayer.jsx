@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { parseYouTubeId } from '../lib/layers';
+import { startPolling } from '../lib/resume';
 
 // Sample emoji images (YouTube's own) so the editor preview shows how they look.
 const SAMPLE_EMOJIS = {
@@ -69,18 +70,19 @@ function useLiveChat(videoId, chat, enabled) {
   useEffect(() => {
     if (!enabled || !videoId) return undefined;
     let stopped = false;
-    let timer;
     let first = true;
     const seen = new Set();
     setMessages([]);
     setStatus('connecting');
 
     // The server shares one YouTube poller per video, so this only reads the shared buffer.
-    const poll = async () => {
+    // startPolling times requests out and re-polls at once when the streaming app returns
+    // from the background, so chat never stays frozen after a pause.
+    const stop = startPolling(async (signal) => {
       const every = Math.max(3, Number(chat.pollSeconds) || 5) * 1000;
       try {
-        const data = await api.chat({ v: videoId });
-        if (stopped) return;
+        const data = await api.chat({ v: videoId }, signal);
+        if (stopped) return every;
         // Emoji images can arrive a poll after their message, so keep every one seen.
         if (data.emojis && Object.keys(data.emojis).length) setEmojis((prev) => ({ ...prev, ...data.emojis }));
         const fresh = data.messages.filter((m) => !seen.has(m.id));
@@ -93,19 +95,18 @@ function useLiveChat(videoId, chat, enabled) {
           setMessages((prev) => [...prev, ...incoming.map((m) => ({ ...m, at }))].slice(-max));
         }
         setStatus(data.warning || 'live');
-        timer = setTimeout(poll, every);
+        return every;
       } catch (err) {
-        if (stopped) return;
+        if (stopped || err.aborted) return every;
         const code = err.data?.error || 'error';
         setStatus(code);
-        if (code === 'missing_key' || code === 'bad_video') return; // nothing to retry
-        timer = setTimeout(poll, Math.max(every, 10000));
+        // Config problems won't fix themselves quickly: check again only once a minute.
+        return code === 'missing_key' || code === 'bad_video' ? 60000 : Math.max(every, 10000);
       }
-    };
-    poll();
+    });
     return () => {
       stopped = true;
-      clearTimeout(timer);
+      stop();
     };
   }, [videoId, enabled, max, chat.pollSeconds]);
 
