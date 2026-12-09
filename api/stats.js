@@ -3,7 +3,7 @@
 // video stats refresh at most every 60 s (1 quota unit), subscriber count every 5 min (1 unit),
 // so a 5-hour stream costs ≈ 360 units however many overlays are open.
 import { getCache } from '@vercel/functions';
-import { json } from './_lib.js';
+import { cdnCache, json } from './_lib.js';
 
 const API = 'https://www.googleapis.com/youtube/v3';
 const VIDEO_MS = 60_000;
@@ -88,5 +88,5 @@ export async function GET(request) {
   const s = await task;
   if (s.error && s.views == null) return json({ error: s.error }, { status: s.error === 'not_found' ? 404 : 502 });
   const { title, channelTitle, views, likes, viewers, subscribers, startedAt, live } = s;
-  return json({ title, channelTitle, views, likes, viewers, subscribers, startedAt, live, warning: s.error || undefined });
+  return json({ title, channelTitle, views, likes, viewers, subscribers, startedAt, live, warning: s.error || undefined }, { headers: cdnCache(20) });
 }

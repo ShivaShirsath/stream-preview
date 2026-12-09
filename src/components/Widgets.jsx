@@ -1,7 +1,9 @@
 // Renderers for the widget layers declared in lib/widgets.js. In the studio (editor) the live
 // YouTube widgets show sample data so they cost no API quota; on stream they use the shared feeds.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNow } from '../lib/feeds';
+import Lazy from './Lazy';
+import { loadExtra } from '../lib/widget-loaders';
 import {
   SAMPLE_EVENTS,
   alpha,
@@ -17,8 +19,6 @@ import {
   useLive,
   useSupportEvents,
 } from '../lib/widget-kit';
-import * as Extra from './WidgetsExtra';
-const { TickerTrack } = Extra;
 
 function Placeholder({ editor, children }) {
   return editor ? <div className="layer-empty">{children}</div> : null;
@@ -111,6 +111,41 @@ function Timer({ layer: l, stream, editor }) {
           <span className="w-tabular">{value}</span>
         </>
       )}
+    </div>
+  );
+}
+
+// Scrolling ticker track, shared with the supporter ticker (WidgetsExtra.jsx).
+export function TickerTrack({ layer: l, items, lead = null, sig }) {
+  const track = useRef(null);
+  const [dur, setDur] = useState(20);
+  const sep = `  ${l.separator || '•'}  `;
+  const key = sig ?? items.join('\u0001');
+  useLayoutEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    // The track holds the items twice; one copy's width over the speed is one loop.
+    setDur(Math.max(2, el.scrollWidth / 2 / Math.max(10, l.speed || 120)));
+  }, [key, l.speed, l.fontSize, l.font, l.weight, l.separator]);
+  const copy = (hidden) => (
+    <span aria-hidden={hidden || undefined}>
+      {items.map((it, i) => (
+        <Fragment key={i}>
+          {it}
+          {sep}
+        </Fragment>
+      ))}
+    </span>
+  );
+  return (
+    <div className="w-ticker" style={{ ...textCss(l), textAlign: 'left' }}>
+      {lead}
+      <div className="w-ticker-window">
+        <div ref={track} className={`w-ticker-track ${l.direction === 'right' ? 'rev' : ''}`} style={{ animationDuration: `${dur}s` }}>
+          {copy(false)}
+          {copy(true)}
+        </div>
+      </div>
     </div>
   );
 }
@@ -473,24 +508,6 @@ function EmojiWall({ layer: l, stream, editor }) {
 }
 
 const RENDERERS = {
-  qrcode: Extra.QrCode,
-  counter: Extra.Counter,
-  weather: Extra.Weather,
-  schedule: Extra.Schedule,
-  scene: Extra.Scene,
-  lowerthird: Extra.LowerThird,
-  slideshow: Extra.Slideshow,
-  effects: Extra.Effects,
-  credits: Extra.Credits,
-  subathon: Extra.Subathon,
-  supticker: Extra.SupTicker,
-  livebadge: Extra.LiveBadge,
-  graph: Extra.Graph,
-  giveaway: Extra.Giveaway,
-  qna: Extra.Qna,
-  wordcloud: Extra.WordCloud,
-  hype: Extra.Hype,
-  wheel: Extra.Wheel,
   shape: Shape,
   video: Video,
   web: Web,
@@ -507,7 +524,10 @@ const RENDERERS = {
   emojiwall: EmojiWall,
 };
 
+
+// The second widget pack (giveaway, scenes, subathon…) is its own chunk, fetched only when used.
 export default function Widget({ layer, editor, stream }) {
   const R = RENDERERS[layer.type];
-  return R ? <R layer={layer} editor={editor} stream={stream} /> : null;
+  if (R) return <R layer={layer} editor={editor} stream={stream} />;
+  return <Lazy load={loadExtra} layer={layer} editor={editor} stream={stream} />;
 }

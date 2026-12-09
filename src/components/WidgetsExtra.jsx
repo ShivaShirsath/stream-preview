@@ -1,15 +1,16 @@
 // Renderers for the second widget pack (lib/widgets-extra.js). Same rules as Widgets.jsx: in the
 // studio the live widgets show sample data; on stream they use the shared feeds from lib/feeds.js.
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { TickerTrack } from './Widgets';
 import qrcode from 'qrcode-generator';
 import { useNow } from '../lib/feeds';
 import { entrants, hypeRate, wordCounts } from '../lib/chat-games';
 import { lines, parsePalette } from '../lib/widget-fields';
-import { SCENE_PRESETS } from '../lib/widgets-extra';
 import {
   KIND_ICON,
   SAMPLE_CHAT,
   SAMPLE_EVENTS,
+  SCENE_PRESETS,
   eventDetail,
   fmtDuration,
   fmtNum,
@@ -46,43 +47,8 @@ function WithEmojis({ text, emojis }) {
     );
 }
 
-/* ---------- shared: scrolling ticker track (also used by the plain ticker) ---------- */
-export function TickerTrack({ layer: l, items, lead = null, sig }) {
-  const track = useRef(null);
-  const [dur, setDur] = useState(20);
-  const sep = `  ${l.separator || '•'}  `;
-  const key = sig ?? items.join('\u0001');
-  useLayoutEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    // The track holds the items twice; one copy's width over the speed is one loop.
-    setDur(Math.max(2, el.scrollWidth / 2 / Math.max(10, l.speed || 120)));
-  }, [key, l.speed, l.fontSize, l.font, l.weight, l.separator]);
-  const copy = (hidden) => (
-    <span aria-hidden={hidden || undefined}>
-      {items.map((it, i) => (
-        <Fragment key={i}>
-          {it}
-          {sep}
-        </Fragment>
-      ))}
-    </span>
-  );
-  return (
-    <div className="w-ticker" style={{ ...textCss(l), textAlign: 'left' }}>
-      {lead}
-      <div className="w-ticker-window">
-        <div ref={track} className={`w-ticker-track ${l.direction === 'right' ? 'rev' : ''}`} style={{ animationDuration: `${dur}s` }}>
-          {copy(false)}
-          {copy(true)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ---------- Basics ---------- */
-export function QrCode({ layer: l, editor }) {
+function QrCode({ layer: l, editor }) {
   const qr = useMemo(() => {
     if (!l.url) return null;
     try {
@@ -114,7 +80,7 @@ export function QrCode({ layer: l, editor }) {
 }
 
 /* ---------- Time & text ---------- */
-export function Counter({ layer: l }) {
+function Counter({ layer: l }) {
   const n = fmtNum(l.count || 0);
   return (
     <div className={`w-text ${l.layout === 'stacked' ? 'w-stack' : ''}`} style={{ ...textCss(l), [l.layout === 'stacked' ? 'alignItems' : 'justifyContent']: justify(l.align) }}>
@@ -221,7 +187,7 @@ function useWeather(city, units) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return state?.key === key ? state : null;
 }
-export function Weather({ layer: l, editor }) {
+function Weather({ layer: l, editor }) {
   const w = useWeather(l.city, l.units);
   if (!l.city?.trim()) return <Placeholder editor={editor}>⛅ Add a city</Placeholder>;
   if (!w?.data) return editor ? <div className="layer-empty">{w?.error || '⛅ Loading weather…'}</div> : null;
@@ -249,7 +215,7 @@ export function Weather({ layer: l, editor }) {
 }
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-export function Schedule({ layer: l }) {
+function Schedule({ layer: l }) {
   const now = useNow(60000);
   const today = useMemo(() => {
     let tz = l.timeZone?.trim() || undefined;
@@ -282,7 +248,7 @@ export function Schedule({ layer: l }) {
 
 /* ---------- Scenes ---------- */
 const isVideo = (url) => /\.(mp4|webm|mov)(\?|#|$)/i.test(url || '');
-export function Scene({ layer: l }) {
+function Scene({ layer: l }) {
   const now = useNow(1000);
   const [pTitle, pSub] = SCENE_PRESETS[l.preset] || SCENE_PRESETS.custom;
   const title = l.title?.trim() || pTitle;
@@ -313,7 +279,7 @@ export function Scene({ layer: l }) {
   );
 }
 
-export function LowerThird({ layer: l, editor }) {
+function LowerThird({ layer: l, editor }) {
   const now = useNow(250);
   const show = Math.max(1, l.showSeconds || 10);
   const hide = Math.max(0, l.hideSeconds || 0);
@@ -336,7 +302,7 @@ export function LowerThird({ layer: l, editor }) {
   );
 }
 
-export function Slideshow({ layer: l, editor }) {
+function Slideshow({ layer: l, editor }) {
   const imgs = lines(l.images).slice(0, 40);
   const every = Math.max(1, l.interval || 6) * 1000;
   const now = useNow(500);
@@ -386,7 +352,7 @@ function sparklePath(ctx, s) {
   ctx.fill();
 }
 // Particles on a <canvas>, drawn at up to 1600 px on the long side to stay light on phones/iPads.
-export function Effects({ layer: l }) {
+function Effects({ layer: l }) {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -495,7 +461,7 @@ export function Effects({ layer: l }) {
   return <canvas ref={ref} className="w-fill w-effects" />;
 }
 
-export function Credits({ layer: l, stream, editor }) {
+function Credits({ layer: l, stream, editor }) {
   const { feed } = useLive(l, stream, editor, { chat: true });
   const box = useRef(null);
   const content = useRef(null);
@@ -571,7 +537,7 @@ function addedSeconds(l, events) {
   }
   return Math.round(s);
 }
-export function Subathon({ layer: l, stream, editor }) {
+function Subathon({ layer: l, stream, editor }) {
   const now = useNow(500);
   const { feed } = useLive(l, stream, editor, { chat: !!l.startedAt });
   const events = useMemo(() => (editor || !l.startedAt ? [] : feed?.supporters || []), [editor, l.startedAt, feed]);
@@ -624,7 +590,7 @@ export function Subathon({ layer: l, stream, editor }) {
   );
 }
 
-export function SupTicker({ layer: l, stream, editor }) {
+function SupTicker({ layer: l, stream, editor }) {
   const { feed } = useLive(l, stream, editor, { chat: true });
   const events = useSupportEvents(feed, editor, l.events)
     .slice(-(l.max || 10))
@@ -644,7 +610,7 @@ export function SupTicker({ layer: l, stream, editor }) {
   return <TickerTrack layer={l} items={items} lead={lead} sig={events.map((m) => m.id).join() || l.emptyText} />;
 }
 
-export function LiveBadge({ layer: l, stream, editor }) {
+function LiveBadge({ layer: l, stream, editor }) {
   const { stats } = useLive(l, stream, editor, { stats: true });
   const offline = !editor && stats?.live === false;
   if (offline && !l.offlineText) return null;
@@ -659,7 +625,7 @@ export function LiveBadge({ layer: l, stream, editor }) {
   );
 }
 
-export function Graph({ layer: l, stream, editor }) {
+function Graph({ layer: l, stream, editor }) {
   const { stats } = useLive(l, stream, editor, { stats: true });
   const now = useNow(30000);
   const pts = useMemo(() => {
@@ -712,7 +678,7 @@ export function Graph({ layer: l, stream, editor }) {
 
 /* ---------- Chat games ---------- */
 const ROLL_MS = 2800;
-export function Giveaway({ layer: l, stream, editor }) {
+function Giveaway({ layer: l, stream, editor }) {
   const { feed } = useLive(l, stream, editor, { chat: !!l.openedAt });
   const list = useMemo(() => (editor ? SAMPLE_NAMES.map((name) => ({ name })) : entrants(feed?.messages, l)), [feed, editor, l]);
   const w = l.winner;
@@ -757,7 +723,7 @@ export function Giveaway({ layer: l, stream, editor }) {
 }
 
 const SAMPLE_FEATURED = { id: 'sample', author: 'NovaGamer', text: 'What game are we playing next stream?', amount: '', avatar: '', at: 0 };
-export function Qna({ layer: l, editor }) {
+function Qna({ layer: l, editor }) {
   const now = useNow(1000);
   const f = l.featured || (editor ? SAMPLE_FEATURED : null);
   if (!f || (!editor && l.autoHide > 0 && now - f.at > l.autoHide * 1000)) return null;
@@ -780,7 +746,7 @@ export function Qna({ layer: l, editor }) {
 
 const SAMPLE_WORDS = ['gg', 'hype', 'insane', 'clutch', 'love', 'stream', 'lets', 'goooo', 'nice', 'pog', 'wow', 'music', 'tomorrow', 'next', 'game', 'chat'].map((w, i) => [w, 16 - i]);
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-export function WordCloud({ layer: l, stream, editor }) {
+function WordCloud({ layer: l, stream, editor }) {
   const { feed } = useLive(l, stream, editor, { chat: true });
   const now = useNow(5000);
   const words = useMemo(() => {
@@ -806,7 +772,7 @@ export function WordCloud({ layer: l, stream, editor }) {
   );
 }
 
-export function Hype({ layer: l, stream, editor }) {
+function Hype({ layer: l, stream, editor }) {
   const { feed } = useLive(l, stream, editor, { chat: true });
   const now = useNow(1000);
   const full = Math.max(1, l.fullAt || 60);
@@ -842,7 +808,7 @@ function wheelAngle(spin, n, seconds) {
   const jitter = (seeded(spin.at)() - 0.5) * seg * 0.7;
   return (5 + Math.round(seconds)) * 360 - ((spin.index + 0.5) * seg + jitter);
 }
-export function Wheel({ layer: l, stream, editor }) {
+function Wheel({ layer: l, stream, editor }) {
   const chatMode = l.source === 'chat';
   const { feed } = useLive(l, stream, editor, { chat: chatMode && !!l.openedAt });
   const live = useMemo(
@@ -926,4 +892,30 @@ export function Wheel({ layer: l, stream, editor }) {
       </div>
     </div>
   );
+}
+
+const RENDERERS = {
+  qrcode: QrCode,
+  counter: Counter,
+  weather: Weather,
+  schedule: Schedule,
+  scene: Scene,
+  lowerthird: LowerThird,
+  slideshow: Slideshow,
+  effects: Effects,
+  credits: Credits,
+  subathon: Subathon,
+  supticker: SupTicker,
+  livebadge: LiveBadge,
+  graph: Graph,
+  giveaway: Giveaway,
+  qna: Qna,
+  wordcloud: WordCloud,
+  hype: Hype,
+  wheel: Wheel,
+};
+
+export default function ExtraWidget({ layer, editor, stream }) {
+  const R = RENDERERS[layer.type];
+  return R ? <R layer={layer} editor={editor} stream={stream} /> : null;
 }

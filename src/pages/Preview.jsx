@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import OverlayStage from '../components/OverlayStage';
 import { api } from '../lib/api';
 import { USERS } from '../lib/layers';
+import { buildView, parseSelection, selectLayers } from '../lib/layer-view';
 import { startPolling } from '../lib/resume';
 
-const POLL_MS = 2500;
-const MODES = ['stretch', 'contain', 'cover'];
-const urlMode = new URLSearchParams(window.location.search).get('mode');
+// Config polling: quick while the overlay is being edited, gentler once it has been still for a
+// while (every web view polls, so this halves the requests during a normal stream). The server
+// side is shared through the CDN cache, see api/overlay/[user].js.
+const POLL_FAST_MS = 2500;
+const POLL_IDLE_MS = 5000;
+const EDITING_MS = 10 * 60000;
 
 // The visible size of the web view, whichever measurement the host browser keeps up to date.
 const readViewport = () => ({
@@ -21,6 +25,9 @@ export default function Preview() {
   const [error, setError] = useState('');
   const [viewport, setViewport] = useState(readViewport);
   const updatedAt = useRef(0);
+  const { search } = useLocation();
+  // ?l=2 · ?layer=live-chat-1 · ?component=liveBadge … (see lib/layer-view.js)
+  const sel = useMemo(() => parseSelection(search), [search]);
 
   useEffect(() => {
     document.documentElement.classList.add('overlay-mode');
@@ -55,26 +62,28 @@ export default function Preview() {
       } catch (err) {
         if (!err.aborted) setError(err.message);
       }
-      return POLL_MS;
+      return Date.now() - updatedAt.current < EDITING_MS ? POLL_FAST_MS : POLL_IDLE_MS;
     });
   }, [user]);
+
+  // Tab title names what this page shows (handy with many web views / browser sources).
+  useEffect(() => {
+    if (!config) return;
+    const names = sel.active ? selectLayers(config.layers, sel).map((l) => l.name) : [];
+    document.title = `${user} · ${names.length ? names.join(', ') : sel.active ? 'no matching layer' : 'overlay'}`;
+  }, [config, sel, user]);
 
   if (!USERS.includes(user)) return <div className="overlay-error">Unknown overlay “{user}”</div>;
   if (!config) return error ? <div className="overlay-error">{error}</div> : null;
 
-  // stretch (default): fills the whole view, touching all four edges · contain: whole canvas visible,
-  // centred · cover: fills the view with the edges cropped. ?mode=… in the URL overrides the saved one.
-  const { width, height } = config.canvas;
-  const fit = MODES.includes(urlMode) ? urlMode : MODES.includes(config.canvas.mode) ? config.canvas.mode : 'stretch';
-  let sx = viewport.w / width;
-  let sy = viewport.h / height;
-  if (fit === 'contain') sx = sy = Math.min(sx, sy);
-  else if (fit === 'cover') sx = sy = Math.max(sx, sy);
-  const offset = { left: (viewport.w - width * sx) / 2, top: (viewport.h - height * sy) / 2 };
+  // Whole overlay: stretch (default) fills the view edge to edge · contain fits it whole · cover crops.
+  // With a layer picked, that layer fills the view instead. ?mode=… overrides (lib/layer-view.js).
+  const view = buildView(config, sel, viewport);
+  if (view.empty) return null; // stays transparent on stream; the settings page lists valid links
   return (
     <div className="overlay-root">
-      <div className="overlay-pos" style={offset}>
-        <OverlayStage config={config} scale={fit === 'stretch' ? { x: sx, y: sy } : sx} />
+      <div className="overlay-pos" style={view.offset}>
+        <OverlayStage config={view.stage} scale={view.scale} />
       </div>
     </div>
   );

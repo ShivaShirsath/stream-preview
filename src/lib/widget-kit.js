@@ -96,3 +96,11 @@ export function seeded(seed) {
   let a = Math.floor(seed) % 2147483647 || 1;
   return () => (a = (a * 48271) % 2147483647) / 2147483647;
 }
+
+// Default titles of the scene screen widget.
+export const SCENE_PRESETS = {
+  starting: ['Starting soon', 'Grab a snack, we’ll be right there'],
+  brb: ['Be right back', 'Don’t go anywhere!'],
+  ending: ['Thanks for watching!', 'See you next stream 👋'],
+  custom: ['Your title here', ''],
+};

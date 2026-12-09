@@ -4,6 +4,7 @@ import Preview from './pages/Preview';
 
 const AdminRoot = lazy(() => import('./pages/AdminRoot'));
 const Home = lazy(() => import('./pages/Home'));
+const OverlaySettings = lazy(() => import('./pages/OverlaySettings'));
 
 export default function App() {
   return (
@@ -25,6 +26,14 @@ export default function App() {
         }
       />
       <Route path="/:username/preview" element={<Preview />} />
+      <Route
+        path="/:username/preview/settings"
+        element={
+          <Suspense fallback={null}>
+            <OverlaySettings />
+          </Suspense>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

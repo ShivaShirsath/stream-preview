@@ -6,12 +6,6 @@ import { ALL_SUPPORT, PALETTE, SUPPORT_EVENTS, TEXT_FIELDS, YT_VIDEO_FIELD, text
 const r = Math.round;
 const soon = (min) => new Date(Date.now() + min * 60000).toISOString();
 
-export const SCENE_PRESETS = {
-  starting: ['Starting soon', 'Grab a snack, we’ll be right there'],
-  brb: ['Be right back', 'Don’t go anywhere!'],
-  ending: ['Thanks for watching!', 'See you next stream 👋'],
-  custom: ['Your title here', ''],
-};
 
 export const EFFECTS = [
   ['snow', '❄️ Snow'],

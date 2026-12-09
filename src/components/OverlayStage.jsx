@@ -1,8 +1,11 @@
-import { useRef } from 'react';
-import ChatLayer from './ChatLayer';
-import Widget from './Widgets';
-import { WIDGETS } from '../lib/widgets';
+import { useEffect, useRef } from 'react';
+import Lazy from './Lazy';
 import { svgToDataUri } from '../lib/layers';
+import { preload } from '../lib/use-lazy';
+import { loadChat, loadWidgets, loadersFor } from '../lib/widget-loaders';
+
+// Loaded on demand: a page showing one image or text layer never downloads the chat or widget code
+// (each web view in Camo/OBS stays small). See lib/layer-view.js for single-layer pages.
 
 function LayerContent({ layer, editor, stream }) {
   const radius = layer.radius || 0;
@@ -40,10 +43,10 @@ function LayerContent({ layer, editor, stream }) {
         </div>
       );
     case 'chat':
-      return <ChatLayer layer={layer} editor={editor} stream={stream} />;
+      return <Lazy load={loadChat} layer={layer} editor={editor} stream={stream} />;
     default:
       // Widgets (clock, alerts, goals, polls…) render from components/Widgets.jsx
-      return WIDGETS[layer.type] ? <Widget layer={layer} editor={editor} stream={stream} /> : null;
+      return <Lazy load={loadWidgets} layer={layer} editor={editor} stream={stream} />;
   }
 }
 
@@ -129,6 +132,9 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
   };
 
   const layers = editor ? config.layers : config.layers.filter((l) => l.visible);
+  // Download the code these layers need in parallel (chat, widgets, second widget pack).
+  const types = [...new Set(layers.map((l) => l.type))].sort().join();
+  useEffect(() => loadersFor(types.split(',')).forEach(preload), [types]);
 
   return (
     <div

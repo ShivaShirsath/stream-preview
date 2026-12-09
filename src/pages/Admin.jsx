@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { upload } from '@vercel/blob/client';
 import GlassSurface from '../components/GlassSurface';
 import Logo from '../components/Logo';
@@ -16,6 +17,7 @@ import {
 } from '../lib/layers';
 import { ALL_TYPES, GROUPS, WIDGETS, createAnyLayer, typeInfo } from '../lib/widgets';
 import { lines } from '../lib/widget-fields';
+import { componentName, layerLinks, parseSelection, selectLayers } from '../lib/layer-view';
 import { GiveawayControl, QnaControl, WheelControl } from '../components/WidgetControls';
 
 // Live studio panels for the chat games, by the `name` of their { type: 'control' } field.
@@ -442,7 +444,64 @@ function SchemaFields({ layer, update, user, stream }) {
   );
 }
 
-function Inspector({ layer, update, user, canvas, stream }) {
+// One layer drawn on its own (fluid, like its layer page) inside the focused panel.
+function FocusPreview({ config, layer }) {
+  const box = useRef(null);
+  const [size, setSize] = useState({ w: 480, h: 300 });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => setSize({ w: Math.max(80, el.clientWidth), h: Math.max(80, el.clientHeight) });
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const s = Math.min(size.w / layer.w, size.h / layer.h);
+  const w = Math.round(layer.w * s);
+  const h = Math.round(layer.h * s);
+  const stage = { ...config, canvas: { ...config.canvas, width: layer.w, height: layer.h }, layers: [{ ...layer, x: 0, y: 0, visible: true }] };
+  return (
+    <div ref={box} className="focus-stage">
+      <div className="stage-frame" style={{ width: w, height: h }}>
+        <OverlayStage config={stage} editor scale={s} />
+      </div>
+    </div>
+  );
+}
+
+// This layer as its own overlay page, and its own focused panel in the studio.
+function LayerLinks({ links }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="layer-links">
+      <span className="muted">Layer page</span>
+      <code title={links.byName}>{links.byName.replace(/^https?:\/\/[^/]+/, '')}</code>
+      <button
+        type="button"
+        className="clay-btn sm"
+        onClick={() =>
+          navigator.clipboard?.writeText(links.byName).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1200);
+          })
+        }
+      >
+        {copied ? '✓' : 'Copy'}
+      </button>
+      <a className="clay-btn sm" href={links.byName} target="_blank" rel="noreferrer" title="Open this layer alone">
+        ↗
+      </a>
+      {links.panel && (
+        <a className="clay-btn sm" href={links.panel} title="Studio panel for just this layer (handy on a phone)">
+          🎛 Panel
+        </a>
+      )}
+    </div>
+  );
+}
+
+function Inspector({ layer, update, user, canvas, stream, links }) {
   if (!layer)
     return (
       <div className="empty-inspector">
@@ -464,6 +523,7 @@ function Inspector({ layer, update, user, canvas, stream }) {
           <input className="clay-input" value={layer.name} onChange={(e) => update({ name: e.target.value })} />
         </Field>
         <Toggle label="Visible on stream" checked={layer.visible} onChange={(visible) => update({ visible })} />
+        {links && <LayerLinks links={links} />}
       </section>
 
       <section className="panel-section">
@@ -621,6 +681,9 @@ export default function Admin({ user, onLogout }) {
   const latest = useRef(null);
 
   const previewUrl = `${window.location.origin}/${user}/preview`;
+  // /admin?layer=… · ?component=… · ?l=…: a focused panel for just those layers (see lib/layer-view.js).
+  const { search } = useLocation();
+  const focus = useMemo(() => parseSelection(search), [search]);
 
   useEffect(() => {
     let cancelled = false;
@@ -777,8 +840,87 @@ export default function Admin({ user, onLogout }) {
     );
   if (!config) return <div className="loading">Loading your overlay…</div>;
 
-  const selected = config.layers.find((l) => l.id === selectedId);
   const statusText = { saved: 'All changes saved', dirty: 'Unsaved changes…', saving: 'Saving…', error: `Save failed: ${saveError}` }[saveState];
+
+  const matches = focus.active ? selectLayers(config.layers, focus) : null;
+  const activeId = matches && !matches.some((l) => l.id === selectedId) ? matches[0]?.id : selectedId;
+  const selected = config.layers.find((l) => l.id === activeId);
+  const selectedLinks = selected ? layerLinks(previewUrl, selected, config.layers.indexOf(selected), config.layers) : null;
+  const inspectorProps = {
+    layer: selected,
+    update: (patch, opts) => updateLayer(selected.id, patch, opts),
+    user,
+    canvas: config.canvas,
+    stream: config.stream,
+    // Inside the focused panel the "Panel" button would only link back to itself.
+    links: selectedLinks && (matches ? { ...selectedLinks, panel: null } : selectedLinks),
+  };
+
+  if (matches)
+    return (
+      <div className="admin admin-focus">
+        <header className="topbar glass-slab" data-glass>
+          <GlassSurface />
+          <div className="brand">
+            <Logo size={36} />
+            <div>
+              <strong>Layer panel</strong>
+              <span className="muted">{matches.length ? matches.map((l) => l.name).join(', ') : 'No matching layer'}</span>
+            </div>
+          </div>
+          <div className="topbar-right">
+            <span className={`save-status ${saveState}`}>
+              <span className="dot" /> {statusText}
+            </span>
+            {saveState === 'error' && (
+              <button className="clay-btn sm" onClick={save}>
+                Retry
+              </button>
+            )}
+            <a className="clay-btn sm" href={`/${user}/preview/settings`} target="_blank" rel="noreferrer">
+              Layers & links
+            </a>
+            <a className="clay-btn sm primary" href="/admin">
+              Full studio
+            </a>
+          </div>
+        </header>
+        {!matches.length ? (
+          <section className="panel glass-slab focus-empty" data-glass>
+            <GlassSurface />
+            <p>
+              No layer matches <code>{search}</code>. Layers are listed on the <a href={`/${user}/preview/settings`}>Layers & links</a> page.
+            </p>
+          </section>
+        ) : (
+          <>
+            {matches.length > 1 && (
+              <nav className="focus-tabs">
+                {matches.map((l) => (
+                  <button key={l.id} className={`add-tab ${l.id === activeId ? 'active' : ''}`} onClick={() => setSelectedId(l.id)}>
+                    {typeInfo(l.type).icon} {l.name}
+                  </button>
+                ))}
+              </nav>
+            )}
+            <div className="focus-grid">
+              <section className="panel glass-slab focus-preview" data-glass>
+                <GlassSurface />
+                <h3>
+                  {typeInfo(selected.type).icon} {selected.name} <span className="muted">· {componentName(selected.type)}</span>
+                </h3>
+                <FocusPreview config={config} layer={selected} />
+                <p className="muted focus-note">Studio preview with sample data. Buttons here update the stream within a few seconds.</p>
+              </section>
+              <aside className="panel inspector glass-slab" data-glass>
+                <GlassSurface />
+                <Inspector {...inspectorProps} />
+              </aside>
+            </div>
+          </>
+        )}
+      </div>
+    );
 
   return (
     <div className="admin">
@@ -811,6 +953,9 @@ export default function Admin({ user, onLogout }) {
               Retry
             </button>
           )}
+          <a className="clay-btn sm" href={`/${user}/preview/settings`} target="_blank" rel="noreferrer" title="Every layer with its link, size and settings">
+            Layers & links
+          </a>
           <span className="user-chip clay">👤 {user}</span>
           <button className="clay-btn sm" onClick={onLogout}>
             Log out
@@ -904,7 +1049,7 @@ export default function Admin({ user, onLogout }) {
 
       <aside className="panel inspector glass-slab" data-glass>
         <GlassSurface />
-        <Inspector layer={selected} update={(patch, opts) => updateLayer(selected.id, patch, opts)} user={user} canvas={config.canvas} stream={config.stream} />
+        <Inspector {...inspectorProps} />
       </aside>
     </div>
   );

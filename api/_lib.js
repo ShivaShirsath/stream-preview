@@ -55,6 +55,11 @@ export function userFromRequest(request) {
   return verifyToken(header.startsWith('Bearer ') ? header.slice(7) : null);
 }
 
+// Short shared caching on Vercel's CDN for the public polling endpoints: however many web views poll
+// the same URL (one per layer in Camo, OBS sources, open tabs), the function runs about once per
+// `seconds` per region. Browsers still never cache (cache-control: no-store).
+export const cdnCache = (seconds) => ({ 'vercel-cdn-cache-control': `max-age=${seconds}` });
+
 export function json(data, init = {}) {
   return Response.json(data, {
     ...init,

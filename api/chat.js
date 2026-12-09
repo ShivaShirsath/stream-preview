@@ -6,7 +6,7 @@
 // Vercel Runtime Cache and YouTube is called at most once per UPSTREAM_SECONDS per video, no matter
 // how many overlays / OBS scenes / editors are polling. 10s ≈ 1,800 calls ≈ 9,000 units per 5 hours.
 import { getCache } from '@vercel/functions';
-import { json } from './_lib.js';
+import { cdnCache, json } from './_lib.js';
 
 const API = 'https://www.googleapis.com/youtube/v3';
 const UPSTREAM_SECONDS = Math.max(5, Number(process.env.CHAT_UPSTREAM_SECONDS) || 10);
@@ -204,5 +204,5 @@ export async function GET(request) {
   for (const msg of messages) {
     for (const code of msg.text.match(SHORTCODE) || []) if (state.emojis?.[code]) emojis[code] = state.emojis[code];
   }
-  return json({ messages, emojis, warning: state.error || undefined });
+  return json({ messages, emojis, warning: state.error || undefined }, { headers: cdnCache(3) });
 }
