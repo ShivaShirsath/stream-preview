@@ -3,11 +3,7 @@
   min-height: 100%;
   box-sizing: border-box;
   padding: 28px clamp(14px, 3vw, 40px) 60px;
-  color: #1d1640;
-  background:
-    radial-gradient(1200px 600px at 0% 0%, rgba(124, 92, 255, 0.18), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(255, 95, 162, 0.14), transparent 60%),
-    #f6f4ff;
+  color: var(--mk-text);
   font-size: 14px;
 }
 .ls-page *,
@@ -31,26 +27,27 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6b5fa8;
+  color: var(--mk-text-2);
 }
 .ls-page code {
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 12px;
-  background: rgba(124, 92, 255, 0.1);
+  background: var(--mk-accent-soft);
+  text-shadow: none;
   padding: 1px 6px;
   border-radius: 6px;
 }
 .ls-page a {
-  color: #5b3fe0;
+  color: var(--mk-accent);
 }
 .ls-dim {
-  color: #6f6890;
+  color: var(--mk-text-2);
 }
 .ls-small {
   font-size: 12px;
 }
 .ls-warn {
-  color: #c2410c;
+  color: var(--mk-warn);
 }
 .ls-num {
   font-variant-numeric: tabular-nums;
@@ -73,33 +70,11 @@
   gap: 8px;
 }
 .ls-btn {
-  appearance: none;
-  border: 1px solid rgba(91, 63, 224, 0.25);
-  background: #fff;
-  color: #3b2a9e !important;
-  font: inherit;
+  padding: 5px 11px;
   font-size: 12px;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.ls-btn:hover {
-  border-color: #5b3fe0;
-}
-.ls-btn.primary {
-  background: linear-gradient(135deg, #7c5cff, #b14dff);
-  border-color: transparent;
-  color: #fff !important;
 }
 
 .ls-card {
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(124, 92, 255, 0.14);
-  border-radius: 18px;
-  box-shadow: 0 10px 30px -18px rgba(60, 30, 160, 0.35);
   padding: 16px;
 }
 .ls-stats {
@@ -118,7 +93,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8a80c0;
+  color: var(--mk-text-2);
 }
 .ls-stats b {
   font-size: 20px;
@@ -160,7 +135,7 @@
   position: absolute;
   padding: 0;
   border: 1.5px solid rgba(180, 160, 255, 0.95);
-  background: rgba(124, 92, 255, 0.22);
+  background: color-mix(in oklab, var(--mk-accent) 22%, transparent);
   border-radius: 3px;
   cursor: pointer;
   color: #fff;
@@ -170,7 +145,7 @@
   position: absolute;
   left: 2px;
   top: 2px;
-  background: #7c5cff;
+  background: var(--mk-accent);
   border-radius: 4px;
   padding: 2px 4px;
 }
@@ -207,20 +182,20 @@
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8a80c0;
+  color: var(--mk-text-2);
   padding: 6px 8px;
-  border-bottom: 1px solid rgba(124, 92, 255, 0.15);
+  border-bottom: 1px solid var(--mk-divider);
 }
 .ls-table td {
   padding: 8px;
-  border-bottom: 1px solid rgba(124, 92, 255, 0.08);
+  border-bottom: 1px solid var(--mk-divider);
   vertical-align: middle;
 }
 .ls-table tbody tr {
   cursor: pointer;
 }
 .ls-table tbody tr:hover {
-  background: rgba(124, 92, 255, 0.05);
+  background: color-mix(in oklab, var(--mk-accent) 5%, transparent);
 }
 .ls-table tr.on {
   background: rgba(255, 204, 51, 0.16) !important;
@@ -250,8 +225,8 @@
   height: 22px;
   padding: 0 6px;
   border-radius: 8px;
-  background: #7c5cff;
-  color: #fff;
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
   font-weight: 800;
   font-size: 12px;
 }
@@ -262,18 +237,18 @@
   font-weight: 700;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgba(124, 92, 255, 0.12);
-  color: #4c35c4;
+  background: color-mix(in oklab, var(--mk-accent) 12%, transparent);
+  color: var(--mk-accent);
 }
 .ls-tag.warn {
-  background: rgba(234, 88, 12, 0.12);
-  color: #c2410c;
+  background: color-mix(in oklab, var(--mk-warn) 14%, transparent);
+  color: var(--mk-warn);
 }
 .ls-help {
   margin-top: 18px;
   padding: 14px;
   border-radius: 14px;
-  background: rgba(124, 92, 255, 0.07);
+  background: color-mix(in oklab, var(--mk-accent) 7%, transparent);
 }
 .ls-help p {
   margin: 0 0 8px;
@@ -308,7 +283,7 @@
 .ls-layer > summary::after {
   content: '▾';
   margin-left: auto;
-  color: #8a80c0;
+  color: var(--mk-text-2);
   transition: transform 0.2s;
 }
 .ls-layer[open] > summary::after {
@@ -322,7 +297,7 @@
   font-size: 15px;
 }
 .ls-layer-meta {
-  color: #6f6890;
+  color: var(--mk-text-2);
   font-size: 12px;
 }
 .ls-layer-body {
@@ -333,7 +308,7 @@
   gap: 6px;
   padding: 12px;
   border-radius: 12px;
-  background: rgba(124, 92, 255, 0.06);
+  background: color-mix(in oklab, var(--mk-accent) 6%, transparent);
 }
 .ls-link {
   display: flex;
@@ -355,7 +330,7 @@
 }
 .ls-link small {
   flex-basis: 100%;
-  color: #6f6890;
+  color: var(--mk-text-2);
   padding-left: 156px;
   margin-top: -2px;
 }
@@ -388,7 +363,7 @@
   width: 42%;
   text-align: left;
   font-weight: 600;
-  color: #5d5585;
+  color: var(--mk-text-2);
   padding: 5px 10px 5px 0;
   vertical-align: top;
 }
@@ -397,7 +372,7 @@
   overflow-wrap: anywhere;
 }
 .ls-props tr + tr {
-  border-top: 1px solid rgba(124, 92, 255, 0.07);
+  border-top: 1px solid color-mix(in oklab, var(--mk-accent) 7%, transparent);
 }
 .ls-bool {
   font-weight: 700;
@@ -406,12 +381,12 @@
   border-radius: 999px;
 }
 .ls-bool.on {
-  background: rgba(22, 163, 74, 0.12);
-  color: #15803d;
+  background: color-mix(in oklab, var(--mk-success) 14%, transparent);
+  color: var(--mk-success);
 }
 .ls-bool.off {
-  background: rgba(100, 100, 120, 0.12);
-  color: #6b6b80;
+  background: var(--mk-divider);
+  color: var(--mk-text-2);
 }
 .ls-color {
   display: inline-flex;
@@ -439,12 +414,12 @@
   border-radius: 999px;
 }
 .ls-chip.on {
-  background: rgba(124, 92, 255, 0.14);
-  color: #4c35c4;
+  background: color-mix(in oklab, var(--mk-accent) 14%, transparent);
+  color: var(--mk-accent);
 }
 .ls-chip.off {
-  background: rgba(100, 100, 120, 0.08);
-  color: #9a96b0;
+  background: var(--mk-divider);
+  color: var(--mk-text-2);
   text-decoration: line-through;
 }
 .ls-pre,
@@ -453,7 +428,7 @@
   white-space: pre-wrap;
   font-family: ui-monospace, Menlo, monospace;
   font-size: 12px;
-  background: rgba(124, 92, 255, 0.06);
+  background: color-mix(in oklab, var(--mk-accent) 6%, transparent);
   padding: 6px 8px;
   border-radius: 8px;
   max-height: 220px;
@@ -461,7 +436,7 @@
 }
 .ls-code summary {
   cursor: pointer;
-  color: #5b3fe0;
+  color: var(--mk-accent);
 }
 .ls-url {
   overflow-wrap: anywhere;

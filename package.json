@@ -11,6 +11,7 @@
     "timeline": "node scripts/build-timeline.mjs"
   },
   "dependencies": {
+    "@shivashirsath/morphkit": "^1.0.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.12.1",
     "qrcode-generator": "^2.0.4",

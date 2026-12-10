@@ -4,9 +4,11 @@ import ForkRibbon from '../components/ForkRibbon';
 import GlassScene from '../components/GlassScene';
 import GlassSurface from '../components/GlassSurface';
 import Logo from '../components/Logo';
+import StylePicker from '../components/StylePicker';
 import timeline from '../data/timeline.json';
 import { ENTER_ANIMATIONS, LOOP_ANIMATIONS, USERS } from '../lib/layers';
 import { ALL_TYPES, GROUPS } from '../lib/widgets';
+import { THEME_KEY, useMorph } from '../lib/theme';
 import '../styles/admin.css';
 import '../styles/home.css';
 
@@ -47,7 +49,7 @@ const SECTIONS = [
     body: (
       <ol className="steps">
         {STEPS.map(([title, text], i) => (
-          <li key={title} className="glass-card step" data-glass>
+          <li key={title} className="mk-surface glass-card step" data-glass>
             <GlassSurface />
             <span className="step-num">{i + 1}</span>
             <h3>{title}</h3>
@@ -69,7 +71,7 @@ const SECTIONS = [
             <p className="details-label">{group}</p>
             <div className="grid-cards">
               {list.map((t) => (
-                <div key={t.label} className="glass-card feature" data-glass>
+                <div key={t.label} className="mk-surface glass-card feature" data-glass>
                   <GlassSurface />
                   <span className="feature-icon">{t.icon}</span>
                   <h3>{t.label}</h3>
@@ -94,7 +96,7 @@ const SECTIONS = [
     body: (
       <div className="grid-cards">
         {STACK.map(([title, text]) => (
-          <div key={title} className="glass-card feature compact" data-glass>
+          <div key={title} className="mk-surface glass-card feature compact" data-glass>
             <GlassSurface />
             <h3>{title}</h3>
             <p className="muted">{text}</p>
@@ -118,17 +120,17 @@ const SECTIONS = [
           Everything below comes straight from <code>git log</code>: each commit is co-authored by Claude.
         </p>
         <div className="stats">
-          <div className="clay stat">
+          <div className="mk-raised stat">
             <b>{span}</b>
             <span>first commit to last</span>
           </div>
-          <div className="clay stat">
+          <div className="mk-raised stat">
             <b>
               {totals.aiCommits}/{totals.commits}
             </b>
             <span>commits AI co-authored</span>
           </div>
-          <div className="clay stat">
+          <div className="mk-raised stat">
             <b>{totals.insertions.toLocaleString('en-IN')}</b>
             <span>lines added (no lockfile)</span>
           </div>
@@ -180,7 +182,7 @@ const SECTIONS = [
             Start it: <code>npx vercel dev</code>
           </li>
         </ol>
-        <a className="liquid-btn tinted" data-glass data-glass-tint="#24292f" data-glass-tint-amount="0.7" href={`${REPO}/fork`} target="_blank" rel="noreferrer"><GlassSurface />
+        <a className="mk-btn mk-btn--primary" data-glass data-glass-tint="#24292f" data-glass-tint-amount="0.7" href={`${REPO}/fork`} target="_blank" rel="noreferrer"><GlassSurface />
           Fork on GitHub
         </a>
       </div>
@@ -231,15 +233,16 @@ function Accordion({ sections }) {
 
 export default function Home() {
   const origin = window.location.origin;
+  const theme = useMorph({ storageKey: THEME_KEY }); // same style as the studio
 
   useEffect(() => {
     document.title = 'Stream Preview: live overlays for OBS';
   }, []);
 
   return (
-    <div className="admin-app home">
-      {/* WebGL liquid glass: backdrop + lensing for every [data-glass] element */}
-      <GlassScene />
+    <div className="admin-app home mk-app" {...theme.attrs}>
+      {/* Liquid morph: WebGL backdrop + lensing for every [data-glass] element */}
+      {theme.morph === 'liquid' && <GlassScene scheme={theme.scheme} />}
       <ForkRibbon repo={REPO} />
 
       {/* Fits one screen: the page never scrolls, the panels inside do */}
@@ -256,16 +259,17 @@ export default function Home() {
             <p className="lede">Build a transparent overlay in the browser, paste one link into OBS, and keep editing while you are live.</p>
             <div className="btn-row hero-cta">
               {/* Liquid glass capsules: tinted for the primary action, clear for the secondary */}
-              <Link className="liquid-btn tinted" data-glass data-glass-tint="#7c5cff" data-glass-tint-amount="0.62" to="/admin"><GlassSurface />
+              <Link className="mk-btn mk-btn--primary" data-glass data-glass-tint="#7c5cff" data-glass-tint-amount="0.62" to="/admin"><GlassSurface />
                 Open admin studio →
               </Link>
-              <a className="liquid-btn" data-glass href={REPO} target="_blank" rel="noreferrer"><GlassSurface />
+              <a className="mk-btn" data-glass href={REPO} target="_blank" rel="noreferrer"><GlassSurface />
                 View source
               </a>
+              <StylePicker theme={theme} />
             </div>
           </header>
 
-          <section className="glass-slab users-card" data-glass aria-labelledby="users-h"><GlassSurface />
+          <section className="mk-surface users-card" data-glass aria-labelledby="users-h"><GlassSurface />
             <h2 id="users-h">Admin panel access</h2>
             <p className="muted">Each person edits only their own overlay. Preview links are public, read-only and transparent.</p>
             <ul className="user-list">
@@ -281,7 +285,7 @@ export default function Home() {
                         {path}
                       </a>
                     </span>
-                    <a className="liquid-btn sm" data-glass href={path} target="_blank" rel="noreferrer" aria-label={`Open ${u}'s preview`}><GlassSurface />
+                    <a className="mk-btn mk-btn--sm" data-glass href={path} target="_blank" rel="noreferrer" aria-label={`Open ${u}'s preview`}><GlassSurface />
                       Preview ↗
                     </a>
                   </li>
@@ -295,7 +299,7 @@ export default function Home() {
 
         <main className="home-details">
           <p className="details-label">About this project</p>
-          <section className="glass-slab accordion" data-glass aria-label="Project details"><GlassSurface />
+          <section className="mk-surface accordion" data-glass aria-label="Project details"><GlassSurface />
             <Accordion sections={SECTIONS} />
           </section>
         </main>

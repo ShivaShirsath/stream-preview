@@ -9,6 +9,8 @@ import { USERS, parseYouTubeId } from '../lib/layers';
 import { componentName, layerLinks } from '../lib/layer-view';
 import { startPolling } from '../lib/resume';
 import { WIDGETS, typeInfo } from '../lib/widgets';
+import StylePicker from '../components/StylePicker';
+import { THEME_KEY, useMorph } from '../lib/theme';
 import '../styles/settings.css';
 
 const POLL_MS = 5000;
@@ -76,7 +78,7 @@ function Copy({ text, label = 'Copy' }) {
   return (
     <button
       type="button"
-      className="ls-btn"
+      className="mk-btn mk-btn--sm ls-btn"
       onClick={(e) => {
         e.stopPropagation();
         navigator.clipboard?.writeText(text).then(() => {
@@ -96,7 +98,7 @@ function LinkRow({ label, href, note }) {
       <span className="ls-link-label">{label}</span>
       <code title={href}>{href.replace(/^https?:\/\//, '')}</code>
       <Copy text={href} />
-      <a className="ls-btn" href={href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+      <a className="mk-btn mk-btn--sm ls-btn" href={href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
         Open ↗
       </a>
       {note && <small>{note}</small>}
@@ -193,7 +195,7 @@ function LayerDetails({ layer, index, total, canvas, links, open, onToggle }) {
   const placement = PLACEMENT.map((k) => [k, BASE_LABELS[k], layer[k]]);
   const anim = Object.entries(layer.anim || {}).map(([k, v]) => [`anim.${k}`, BASE_LABELS[k] || humanize(k), v]);
   return (
-    <details id={`layer-${index + 1}`} className={`ls-card ls-layer ${layer.visible ? '' : 'is-hidden'}`} open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+    <details id={`layer-${index + 1}`} className={`mk-surface mk-no-fold ls-card ls-layer ${layer.visible ? '' : 'is-hidden'}`} open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
       <summary>
         <span className="ls-badge">#{index + 1}</span>
         <span className="ls-layer-icon">{info.icon}</span>
@@ -240,6 +242,14 @@ export default function OverlaySettings() {
   const [openIds, setOpenIds] = useState({});
   const [, setTick] = useState(0); // refreshes "saved … ago"
   const updatedAt = useRef(0);
+  // The owner's studio style (config.ui) unless this browser picked one; picking here stays local.
+  const theme = useMorph({ storageKey: THEME_KEY });
+  const hasLocal = useRef(typeof localStorage !== 'undefined' && localStorage.getItem(THEME_KEY) != null);
+  const ownerUi = config?.ui;
+  const setTheme = theme.set;
+  useEffect(() => {
+    if (ownerUi && !hasLocal.current) setTheme(ownerUi);
+  }, [ownerUi, setTheme]);
 
   useEffect(() => {
     document.title = `${user} · overlay settings`;
@@ -265,8 +275,8 @@ export default function OverlaySettings() {
   const layers = useMemo(() => config?.layers || [], [config]);
   const stackTop = useMemo(() => layers.map((l, i) => ({ l, i })).reverse(), [layers]);
 
-  if (!USERS.includes(user)) return <div className="ls-page"><p>Unknown overlay “{user}”.</p></div>;
-  if (!config) return <div className="ls-page"><p className="ls-dim">{error || 'Loading overlay…'}</p></div>;
+  if (!USERS.includes(user)) return <div className="ls-page mk-app" {...theme.attrs}><p>Unknown overlay “{user}”.</p></div>;
+  if (!config) return <div className="ls-page mk-app" {...theme.attrs}><p className="ls-dim">{error || 'Loading overlay…'}</p></div>;
 
   const { canvas } = config;
   const visible = layers.filter((l) => l.visible).length;
@@ -279,7 +289,7 @@ export default function OverlaySettings() {
   const k = mapW / canvas.width;
 
   return (
-    <div className="ls-page">
+    <div className="ls-page mk-app" {...theme.attrs}>
       <header className="ls-head">
         <div>
           <h1>🎛️ {user}’s overlay</h1>
@@ -288,17 +298,18 @@ export default function OverlaySettings() {
           </p>
         </div>
         <nav>
-          <a className="ls-btn primary" href={base} target="_blank" rel="noreferrer">
+          <a className="mk-btn mk-btn--sm mk-btn--primary ls-btn" href={base} target="_blank" rel="noreferrer">
             Open full overlay ↗
           </a>
-          <Link className="ls-btn" to="/admin">
+          <Link className="mk-btn mk-btn--sm ls-btn" to="/admin">
             Edit in the studio
           </Link>
+          <StylePicker theme={theme} label={false} />
         </nav>
       </header>
 
       <section className="ls-stats">
-        <div className="ls-card">
+        <div className="mk-surface mk-no-fold ls-card">
           <small>Canvas</small>
           <b>
             {canvas.width} × {canvas.height}
@@ -307,19 +318,19 @@ export default function OverlaySettings() {
             {ratio(canvas.width, canvas.height)} · {canvas.height > canvas.width ? 'vertical' : canvas.height === canvas.width ? 'square' : 'horizontal'}
           </span>
         </div>
-        <div className="ls-card">
+        <div className="mk-surface mk-no-fold ls-card">
           <small>On stream</small>
           <b>{{ stretch: 'Full screen', contain: 'Fit', cover: 'Fill (crop)' }[canvas.mode] || 'Full screen'}</b>
           <span className="ls-dim">mode: {canvas.mode || 'stretch'}</span>
         </div>
-        <div className="ls-card">
+        <div className="mk-surface mk-no-fold ls-card">
           <small>Layers</small>
           <b>{layers.length}</b>
           <span className="ls-dim">
             {visible} visible · {layers.length - visible} hidden
           </span>
         </div>
-        <div className="ls-card">
+        <div className="mk-surface mk-no-fold ls-card">
           <small>YouTube stream</small>
           <b>{videoId || 'Not set'}</b>
           {videoId ? (
@@ -330,7 +341,7 @@ export default function OverlaySettings() {
             <span className="ls-dim">Set it in the studio</span>
           )}
         </div>
-        <div className="ls-card">
+        <div className="mk-surface mk-no-fold ls-card">
           <small>Last saved</small>
           <b>{ago(config.updatedAt)}</b>
           <span className="ls-dim">{fmtTime(config.updatedAt)}</span>
@@ -338,7 +349,7 @@ export default function OverlaySettings() {
       </section>
 
       <section className="ls-main">
-        <div className="ls-card ls-side">
+        <div className="mk-surface mk-no-fold ls-card ls-side">
           <h2>Map</h2>
           <p className="ls-dim ls-small">Where each layer sits on the canvas. Higher numbers are drawn on top.</p>
           <div className="ls-map" style={{ width: mapW, height: canvas.height * k }}>
@@ -363,7 +374,7 @@ export default function OverlaySettings() {
           {sel && <LinkRow label="This page" href={previewSrc} />}
         </div>
 
-        <div className="ls-card ls-stack">
+        <div className="mk-surface mk-no-fold ls-card ls-stack">
           <h2>Layers, top to bottom</h2>
           {!layers.length && <p className="ls-dim">No layers yet. Add some in the studio.</p>}
           <table className="ls-table">
@@ -412,11 +423,11 @@ export default function OverlaySettings() {
                       {l.rotation ? ` · ${l.rotation}°` : ''}
                     </td>
                     <td className="ls-actions">
-                      <a className="ls-btn" href={links.panel} target="_blank" rel="noreferrer" title="Admin panel for this layer" onClick={(e) => e.stopPropagation()}>
+                      <a className="mk-btn mk-btn--sm ls-btn" href={links.panel} target="_blank" rel="noreferrer" title="Admin panel for this layer" onClick={(e) => e.stopPropagation()}>
                         🎛
                       </a>{' '}
                       <Copy text={links.byName} label="Copy link" />
-                      <a className="ls-btn" href={links.byName} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                      <a className="mk-btn mk-btn--sm ls-btn" href={links.byName} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
                         ↗
                       </a>
                     </td>

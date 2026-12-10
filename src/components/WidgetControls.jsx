@@ -57,19 +57,19 @@ export function GiveawayControl({ layer: l, update, stream }) {
         <b>{state}</b> · {list.length} entered
       </div>
       <div className="wc-buttons">
-        <button type="button" className="clay-btn sm primary" onClick={() => update({ openedAt: Date.now(), closedAt: 0, winner: null, winners: [] }, { now: true })}>
+        <button type="button" className="mk-btn mk-btn--sm mk-btn--primary" onClick={() => update({ openedAt: Date.now(), closedAt: 0, winner: null, winners: [] }, { now: true })}>
           {l.openedAt ? '↺ New giveaway' : '▶ Open entries'}
         </button>
         {l.openedAt > 0 && !l.closedAt && (
-          <button type="button" className="clay-btn sm" onClick={() => update({ closedAt: Date.now() }, { now: true })}>
+          <button type="button" className="mk-btn mk-btn--sm" onClick={() => update({ closedAt: Date.now() }, { now: true })}>
             ⏸ Close entries
           </button>
         )}
-        <button type="button" className="clay-btn sm primary" disabled={!list.length} onClick={pick}>
+        <button type="button" className="mk-btn mk-btn--sm mk-btn--primary" disabled={!list.length} onClick={pick}>
           🎲 {l.winner ? 'Re-roll' : 'Pick winner'}
         </button>
         {l.winner && (
-          <button type="button" className="clay-btn sm" onClick={() => update({ winner: null }, { now: true })}>
+          <button type="button" className="mk-btn mk-btn--sm" onClick={() => update({ winner: null }, { now: true })}>
             Hide winner
           </button>
         )}
@@ -94,7 +94,7 @@ export function QnaControl({ layer: l, update, stream }) {
           <span>
             <b>On stream:</b> {l.featured.author}: {l.featured.text}
           </span>
-          <button type="button" className="clay-btn sm" onClick={() => update({ featured: null }, { now: true })}>
+          <button type="button" className="mk-btn mk-btn--sm" onClick={() => update({ featured: null }, { now: true })}>
             Hide
           </button>
         </div>
@@ -109,7 +109,7 @@ export function QnaControl({ layer: l, update, stream }) {
               <span>
                 <b>{m.author}</b> {m.amount && <em>{m.amount}</em>} {cleanQuestion(m.text, l.prefix)}
               </span>
-              <button type="button" className="clay-btn sm" onClick={() => update({ featured: featuredFrom(m, l.prefix, feed?.emojis) }, { now: true })}>
+              <button type="button" className="mk-btn mk-btn--sm" onClick={() => update({ featured: featuredFrom(m, l.prefix, feed?.emojis) }, { now: true })}>
                 Show
               </button>
             </li>
@@ -136,13 +136,13 @@ export function WheelControl({ layer: l, update, stream }) {
           <div className="wc-status">
             <b>{l.openedAt ? `${people.length} joined` : 'Not collecting names yet'}</b>
           </div>
-          <button type="button" className="clay-btn sm block" onClick={() => update({ openedAt: Date.now(), spin: null }, { now: true })}>
+          <button type="button" className="mk-btn mk-btn--sm mk-btn--block" onClick={() => update({ openedAt: Date.now(), spin: null }, { now: true })}>
             {l.openedAt ? '↺ Start over (clear names)' : '▶ Start collecting names'}
           </button>
           <FeedStatus videoId={videoId} feed={feed} />
         </>
       )}
-      <button type="button" className="clay-btn primary block" disabled={!items.length} onClick={spin}>
+      <button type="button" className="mk-btn mk-btn--primary mk-btn--block" disabled={!items.length} onClick={spin}>
         🎡 Spin the wheel
       </button>
       {result && (

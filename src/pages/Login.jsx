@@ -26,20 +26,20 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="login-wrap">
-      <form className="glass-slab login-card" data-glass onSubmit={submit}><GlassSurface />
+      <form className="mk-surface login-card" data-glass onSubmit={submit}><GlassSurface />
         <Logo size={64} />
         <h1>Stream Preview</h1>
         <p className="muted">Sign in to manage your stream overlay</p>
-        <label className="field">
+        <label className="mk-field field">
           <span>Username</span>
-          <input className="clay-input" autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="shiva" />
+          <input className="mk-input" autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="shiva" />
         </label>
-        <label className="field">
+        <label className="mk-field field">
           <span>Password</span>
-          <input className="clay-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+          <input className="mk-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
         </label>
-        {error && <div className="alert">{error}</div>}
-        <button className="liquid-btn tinted block" data-glass data-glass-tint="#7c5cff" data-glass-tint-amount="0.62" disabled={busy || !username || !password}><GlassSurface />
+        {error && <div className="mk-alert mk-alert--danger alert">{error}</div>}
+        <button className="mk-btn mk-btn--primary mk-btn--block" data-glass data-glass-tint="#7c5cff" data-glass-tint-amount="0.62" disabled={busy || !username || !password}><GlassSurface />
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>

@@ -1,148 +1,54 @@
-/* Glassmorphism + Claymorphism admin theme */
+/* Studio styles. Look and feel (surfaces, buttons, inputs, page backdrop) come from morphkit
+ * (@shivashirsath/morphkit, imported by lib/theme.js): this file only lays the studio out and
+ * colours studio-specific bits with the morph's tokens (--mk-*), so all 20 styles apply. */
 .admin-app {
-  --ink: #2b2250;
-  --muted: #6f66a0;
-  --violet: #7c5cff;
-  --violet-2: #a78bfa;
-  --pink: #ff7ab6;
-  --mint: #4fd1b5;
-  --danger: #ff5c7a;
-  --clay-bg: #f3efff;
-  --clay-shadow:
-    8px 8px 18px rgba(124, 92, 255, 0.18),
-    -6px -6px 14px rgba(255, 255, 255, 0.85),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.9),
-    inset -3px -3px 7px rgba(124, 92, 255, 0.14);
-  --clay-shadow-press:
-    inset 4px 4px 10px rgba(124, 92, 255, 0.25),
-    inset -4px -4px 10px rgba(255, 255, 255, 0.9);
-  --glass-bg: rgba(255, 255, 255, 0.32);
-  --glass-border: rgba(255, 255, 255, 0.6);
+  /* older names still used below */
+  --ink: var(--mk-text);
+  --muted: var(--mk-text-2);
+  --violet: var(--mk-accent);
+  --violet-2: var(--mk-accent);
+  --pink: var(--mk-accent-2);
+  --mint: var(--mk-success);
+  --danger: var(--mk-danger);
+  --accent-soft: var(--mk-accent-soft);
 
   min-height: 100vh;
-  color: var(--ink);
-  background:
-    radial-gradient(1200px 700px at 0% 0%, #e9ddff 0%, transparent 60%),
-    radial-gradient(900px 700px at 100% 10%, #ffd9ec 0%, transparent 55%),
-    radial-gradient(900px 700px at 50% 100%, #d4f7ef 0%, transparent 55%),
-    #efeafd;
   position: relative;
   overflow: hidden;
-}
-.bg-blobs {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.bg-blobs span {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(46px) saturate(140%);
-  opacity: 0.85;
-  mix-blend-mode: multiply;
-  animation: blob 16s ease-in-out infinite alternate;
-}
-.bg-blobs span:nth-child(1) {
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(circle at 35% 35%, #a78bfa, #7c3aed 70%);
-  top: -140px;
-  left: 8%;
-}
-.bg-blobs span:nth-child(2) {
-  width: 460px;
-  height: 460px;
-  background: radial-gradient(circle at 40% 40%, #ff9ccf, #ff3d8b 70%);
-  bottom: -120px;
-  right: 6%;
-  animation-delay: -5s;
-  animation-duration: 19s;
-}
-.bg-blobs span:nth-child(3) {
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle at 40% 40%, #6ff7d8, #10b9a0 70%);
-  top: 38%;
-  left: -100px;
-  animation-delay: -10s;
-  animation-duration: 21s;
-}
-.bg-blobs span:nth-child(4) {
-  width: 360px;
-  height: 360px;
-  background: radial-gradient(circle at 40% 40%, #ffd57a, #ff9f1c 70%);
-  top: -60px;
-  right: -60px;
-  animation-delay: -3s;
-  animation-duration: 17s;
-}
-.bg-blobs span:nth-child(5) {
-  width: 380px;
-  height: 380px;
-  background: radial-gradient(circle at 40% 40%, #7dd3fc, #2f80ff 70%);
-  bottom: 6%;
-  left: 30%;
-  animation-delay: -8s;
-  animation-duration: 23s;
-}
-.bg-blobs span:nth-child(6) {
-  width: 280px;
-  height: 280px;
-  background: radial-gradient(circle at 40% 40%, #f0abfc, #c026d3 70%);
-  top: 30%;
-  right: 22%;
-  animation-delay: -13s;
-  animation-duration: 25s;
-}
-@keyframes blob {
-  33% {
-    transform: translate(70px, 50px) scale(1.12) rotate(20deg);
-  }
-  66% {
-    transform: translate(-40px, 80px) scale(0.92) rotate(-10deg);
-  }
-  to {
-    transform: translate(50px, -40px) scale(1.18) rotate(30deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bg-blobs span {
-    animation: none;
-  }
 }
 
 .logo {
   display: block;
   flex-shrink: 0;
-  filter: drop-shadow(0 8px 18px rgba(124, 58, 237, 0.35));
+  filter: drop-shadow(0 8px 18px color-mix(in oklab, var(--mk-accent) 35%, transparent));
 }
 
-/* ---------- primitives ---------- */
-.glass {
-  position: relative;
-  z-index: 1;
-  background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid var(--glass-border);
-  border-radius: 24px;
-  box-shadow:
-    0 10px 40px rgba(76, 52, 160, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+/* ---------- primitives (spacing only; looks come from morphkit) ---------- */
+.admin-app .mk-field {
+  margin-top: 12px;
 }
-.clay {
-  background: var(--clay-bg);
-  border-radius: 18px;
-  box-shadow: var(--clay-shadow);
+.admin-app .mk-toggle {
+  display: flex;
+  margin-top: 12px;
 }
-.clay-inset {
-  background: rgba(243, 239, 255, 0.75);
-  border-radius: 999px;
-  box-shadow:
-    inset 3px 3px 8px rgba(124, 92, 255, 0.18),
-    inset -3px -3px 8px rgba(255, 255, 255, 0.9);
+.admin-app .mk-alert {
+  margin-top: 12px;
+}
+.admin-app .mk-btn--block {
+  margin-top: 10px;
+}
+.login-card .mk-btn--block {
+  margin-top: 22px;
+  padding: 14px;
+  font-size: 15px;
+}
+.schema-optional .mk-input--color {
+  width: 64px;
+  flex: none;
+}
+.schema-buttons .mk-btn,
+.wc-buttons .mk-btn {
+  flex: 1 0 auto;
 }
 .muted {
   color: var(--muted);
@@ -154,110 +60,6 @@ small.muted {
   line-height: 1.4;
 }
 
-.clay-btn {
-  appearance: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--clay-bg);
-  padding: 11px 18px;
-  border-radius: 16px;
-  box-shadow: var(--clay-shadow);
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.clay-btn:hover {
-  transform: translateY(-1px);
-}
-.clay-btn:active {
-  transform: translateY(1px);
-  box-shadow: var(--clay-shadow-press);
-}
-.clay-btn:disabled,
-.clay-btn.busy {
-  opacity: 0.6;
-  cursor: default;
-  transform: none;
-}
-.clay-btn.primary {
-  color: #fff;
-  background: linear-gradient(145deg, #9a7dff, #6a45ff);
-  box-shadow:
-    8px 8px 18px rgba(106, 69, 255, 0.35),
-    -6px -6px 14px rgba(255, 255, 255, 0.8),
-    inset 3px 3px 6px rgba(255, 255, 255, 0.35),
-    inset -4px -4px 8px rgba(60, 20, 160, 0.35);
-}
-.clay-btn.sm {
-  padding: 7px 12px;
-  font-size: 13px;
-  border-radius: 12px;
-}
-.clay-btn.block {
-  width: 100%;
-  margin-top: 10px;
-}
-
-.clay-input {
-  width: 100%;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  border: 0;
-  outline: none;
-  padding: 11px 14px;
-  border-radius: 14px;
-  background: rgba(243, 239, 255, 0.85);
-  box-shadow:
-    inset 3px 3px 7px rgba(124, 92, 255, 0.16),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.95);
-  transition: box-shadow 0.15s;
-}
-.clay-input:focus {
-  box-shadow:
-    inset 3px 3px 7px rgba(124, 92, 255, 0.16),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.95),
-    0 0 0 3px rgba(124, 92, 255, 0.3);
-}
-.clay-input.code {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 12px;
-  resize: vertical;
-}
-textarea.clay-input {
-  resize: vertical;
-}
-.clay-input.color {
-  padding: 4px;
-  height: 42px;
-  cursor: pointer;
-}
-select.clay-input {
-  cursor: pointer;
-}
-
-.field {
-  display: block;
-  margin-top: 12px;
-}
-.field > span {
-  display: block;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  margin: 0 0 6px 4px;
-  letter-spacing: 0.02em;
-}
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -267,78 +69,6 @@ select.clay-input {
   display: flex;
   gap: 8px;
   margin-top: 12px;
-}
-.alert {
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #9f1239;
-  background: rgba(255, 92, 122, 0.15);
-  border: 1px solid rgba(255, 92, 122, 0.35);
-}
-.info {
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  background: rgba(124, 92, 255, 0.1);
-  border: 1px solid rgba(124, 92, 255, 0.22);
-}
-.info.warn {
-  background: rgba(255, 176, 32, 0.14);
-  border-color: rgba(255, 176, 32, 0.4);
-  color: #7a4b00;
-}
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  user-select: none;
-}
-.toggle input {
-  display: none;
-}
-.toggle-track {
-  width: 44px;
-  height: 26px;
-  border-radius: 999px;
-  padding: 3px;
-  flex-shrink: 0;
-  background: rgba(243, 239, 255, 0.9);
-  box-shadow:
-    inset 3px 3px 6px rgba(124, 92, 255, 0.2),
-    inset -3px -3px 6px rgba(255, 255, 255, 0.95);
-  transition: background 0.2s;
-}
-.toggle-thumb {
-  display: block;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    2px 2px 5px rgba(124, 92, 255, 0.35),
-    inset -2px -2px 4px rgba(124, 92, 255, 0.15);
-  transition: transform 0.2s;
-}
-.toggle input:checked + .toggle-track {
-  background: linear-gradient(145deg, #9a7dff, #6a45ff);
-}
-.toggle input:checked + .toggle-track .toggle-thumb {
-  transform: translateX(18px);
-}
-
-.range {
-  width: 100%;
-  accent-color: var(--violet);
 }
 
 /* ---------- login ---------- */
@@ -366,25 +96,16 @@ select.clay-input {
 .login-card p {
   margin: 0 0 12px;
 }
-.login-card .clay-btn.block {
-  margin-top: 22px;
-  padding: 14px;
-  font-size: 15px;
-}
 .brand-mark {
   width: 56px;
   height: 56px;
   display: grid;
   place-items: center;
   font-size: 22px;
-  color: #fff;
-  background: linear-gradient(145deg, #ff8ac2, #7c5cff);
+  color: var(--mk-primary-text);
+  background: var(--mk-primary-bg);
   border-radius: 18px;
-  box-shadow:
-    8px 8px 18px rgba(124, 92, 255, 0.35),
-    -6px -6px 14px rgba(255, 255, 255, 0.8),
-    inset 3px 3px 6px rgba(255, 255, 255, 0.45),
-    inset -4px -4px 8px rgba(60, 20, 160, 0.3);
+  box-shadow: var(--mk-primary-shadow);
 }
 .brand-mark.sm {
   width: 40px;
@@ -491,11 +212,11 @@ select.clay-input {
   white-space: nowrap;
 }
 .save-status.saved {
-  color: #0f9b7a;
+  color: var(--mk-success);
 }
 .save-status.dirty,
 .save-status.saving {
-  color: #b7791f;
+  color: var(--mk-warn);
 }
 .save-status.error {
   color: var(--danger);
@@ -509,7 +230,7 @@ select.clay-input {
 }
 .panel-section {
   padding: 16px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+  border-bottom: 1px solid var(--mk-divider);
 }
 .panel-section:last-child {
   border-bottom: 0;
@@ -541,62 +262,21 @@ select.clay-input {
   gap: 8px;
   margin-top: 10px;
 }
-/* Group tabs above the widget tiles */
+/* Group tabs above the widget tiles (.mk-tabs) */
 .add-tabs {
-  display: flex;
-  gap: 4px;
   margin-top: 8px;
-  padding: 4px;
-  border-radius: 14px;
-  box-shadow: var(--clay-hollow, inset 0 2px 6px rgba(80, 60, 140, 0.18));
 }
 .add-tab {
-  flex: 1;
-  appearance: none;
-  border: 0;
-  background: transparent;
-  font: inherit;
   font-size: 11.5px;
-  font-weight: 700;
-  color: var(--ink);
   padding: 6px 4px;
-  border-radius: 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.add-tab.active {
-  background: var(--clay-bg);
-  box-shadow: var(--clay-shadow);
-}
-.clay-tile {
-  appearance: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink);
-  padding: 14px 8px 12px;
-  border-radius: 18px;
-  background: var(--clay-bg);
-  box-shadow: var(--clay-shadow);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  transition: transform 0.15s;
-}
-.clay-tile:hover {
-  transform: translateY(-2px);
-}
-.clay-tile:active {
-  box-shadow: var(--clay-shadow-press);
-  transform: none;
 }
 .tile-icon {
   font-size: 20px;
 }
-.add-grid .clay-tile {
+.tile-icon + * {
+  line-height: 1.15;
+}
+.add-grid .mk-tile {
   font-size: 11px;
   padding: 10px 4px 8px;
   border-radius: 14px;
@@ -622,10 +302,6 @@ select.clay-input {
   justify-content: space-between;
   gap: 10px;
 }
-.schema-optional .clay-input.color {
-  width: 64px;
-  flex: none;
-}
 .schema-checks {
   display: grid;
   gap: 6px;
@@ -643,14 +319,6 @@ select.clay-input {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.clay-card {
-  background: rgba(243, 239, 255, 0.8);
-  border-radius: 14px;
-  box-shadow:
-    4px 4px 10px rgba(124, 92, 255, 0.14),
-    -4px -4px 10px rgba(255, 255, 255, 0.8),
-    inset 1px 1px 2px rgba(255, 255, 255, 0.9);
 }
 .layer-item {
   display: flex;
@@ -677,7 +345,7 @@ select.clay-input {
   color: var(--muted);
 }
 .layer-item button:hover {
-  background: rgba(124, 92, 255, 0.12);
+  background: color-mix(in oklab, var(--mk-accent) 12%, transparent);
   color: var(--ink);
 }
 .layer-item button.danger:hover {
@@ -723,8 +391,8 @@ select.clay-input {
   border-radius: 10px;
   overflow: hidden;
   box-shadow:
-    0 20px 50px rgba(60, 30, 150, 0.25),
-    0 0 0 1px rgba(255, 255, 255, 0.7);
+    0 20px 50px rgb(0 0 0 / 0.28),
+    0 0 0 1px var(--mk-divider);
   /* checkerboard shows transparency */
   background-color: #2a2540;
   background-image:
@@ -752,11 +420,11 @@ select.clay-input {
   touch-action: none;
 }
 .layer.editable:hover {
-  outline: 2px dashed rgba(167, 139, 250, 0.8);
+  outline: 2px dashed color-mix(in oklab, var(--mk-accent) 70%, transparent);
   outline-offset: 2px;
 }
 .layer.selected {
-  outline: 3px solid #a78bfa !important;
+  outline: 3px solid var(--mk-accent) !important;
   outline-offset: 2px;
 }
 .layer.hidden-layer {
@@ -767,8 +435,8 @@ select.clay-input {
   left: 0;
   top: -40px;
   font: 700 22px system-ui, sans-serif;
-  color: #fff;
-  background: #7c5cff;
+  color: var(--mk-on-accent);
+  background: var(--mk-accent);
   padding: 4px 12px;
   border-radius: 10px;
   white-space: nowrap;
@@ -779,7 +447,7 @@ select.clay-input {
   width: 26px;
   height: 26px;
   background: #fff;
-  border: 4px solid #7c5cff;
+  border: 4px solid var(--mk-accent);
   border-radius: 8px;
   z-index: 5;
 }
@@ -841,107 +509,6 @@ select.clay-input {
 }
 .canvas-swap {
   margin-bottom: 6px;
-}
-
-/* ---------- WebGL liquid glass (see components/GlassScene.jsx) ----------
- * The fixed canvas paints the backdrop. Each [data-glass] element holds a .glass-surface canvas
- * that GlassScene fills with that element's glass, so the glass moves with the element (scroll,
- * overflow clipping, transforms) and the element itself stays fully transparent.
- * Without WebGL, fall back to CSS frosted glass. */
-.glass-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  z-index: 0;
-  pointer-events: none;
-}
-.glass-slab {
-  position: relative;
-  z-index: 1;
-  background: transparent;
-  border-radius: 24px;
-}
-[data-glass] {
-  isolation: isolate; /* keeps the glass canvas behind this element's own content */
-}
-.glass-surface {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-}
-html:not(.has-webgl-glass) .glass-slab {
-  background: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(6px) saturate(160%);
-  -webkit-backdrop-filter: blur(6px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow:
-    0 10px 40px rgba(76, 52, 160, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-}
-
-/* ---------- liquid glass buttons (drawn by GlassScene; transparent in the DOM) ----------
- * Capsules that respond like gel: they swell on hover and squish on press with a springy
- * curve. GlassScene re-reads their rects every frame, so the glass morphs with them. */
-.liquid-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--ink);
-  padding: 11px 20px;
-  border-radius: 999px;
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  position: relative;
-  z-index: 1;
-  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.liquid-btn:hover {
-  transform: scale(1.05);
-}
-.liquid-btn:active {
-  transform: scale(0.95);
-  transition-duration: 0.12s;
-}
-.liquid-btn:focus-visible {
-  outline: 2px solid var(--violet);
-  outline-offset: 3px;
-}
-.liquid-btn.tinted {
-  color: #fff;
-}
-.liquid-btn.block {
-  width: 100%;
-  margin-top: 10px;
-}
-.liquid-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-  transform: none;
-}
-.liquid-btn.sm {
-  padding: 7px 14px;
-  font-size: 13px;
-}
-html:not(.has-webgl-glass) .liquid-btn {
-  background: rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-}
-html:not(.has-webgl-glass) .liquid-btn.tinted {
-  background: #7c5cff;
 }
 
 /* ---------- responsive studio ----------
@@ -1012,7 +579,8 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
     padding: 10px;
   }
   .brand .muted,
-  .user-chip {
+  .user-chip,
+  .style-btn-name {
     display: none;
   }
   .topbar {
@@ -1040,16 +608,10 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
 .add-tabs {
   flex-wrap: wrap;
 }
-.add-tab {
-  flex: 1 0 auto;
-}
 .schema-buttons {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-}
-.schema-buttons .clay-btn {
-  flex: 1 0 auto;
 }
 
 /* Live controls for chat games (components/WidgetControls.jsx) */
@@ -1060,7 +622,8 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
   margin: 6px 0 12px;
   padding: 10px;
   border-radius: 14px;
-  box-shadow: var(--clay-hollow, inset 0 2px 6px rgba(80, 60, 140, 0.18));
+  box-shadow: var(--mk-inset-shadow);
+  background: var(--mk-inset-bg);
 }
 .wc-status,
 .wc-featured {
@@ -1077,14 +640,11 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
   flex-wrap: wrap;
   gap: 6px;
 }
-.wc-buttons .clay-btn {
-  flex: 1 0 auto;
-}
 .wc-note {
   font-size: 12px;
   padding: 6px 8px;
   border-radius: 10px;
-  background: rgba(124, 92, 255, 0.1);
+  background: color-mix(in oklab, var(--mk-accent) 10%, transparent);
 }
 .wc-people {
   list-style: none;
@@ -1103,7 +663,7 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
   font-size: 12px;
   padding: 2px 8px 2px 2px;
   border-radius: 999px;
-  background: rgba(124, 92, 255, 0.12);
+  background: color-mix(in oklab, var(--mk-accent) 12%, transparent);
 }
 .wc-people img,
 .wc-people span {
@@ -1113,7 +673,7 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
   display: grid;
   place-items: center;
   font-size: 10px;
-  background: rgba(124, 92, 255, 0.25);
+  background: color-mix(in oklab, var(--mk-accent) 25%, transparent);
 }
 .wc-msgs {
   list-style: none;
@@ -1133,15 +693,15 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
   font-size: 12.5px;
   padding: 6px 8px;
   border-radius: 10px;
-  background: rgba(124, 92, 255, 0.08);
+  background: color-mix(in oklab, var(--mk-accent) 8%, transparent);
 }
 .wc-msgs li.on {
-  outline: 2px solid var(--accent, #7c5cff);
+  outline: 2px solid var(--mk-accent);
 }
 .wc-msgs em {
   font-style: normal;
   font-weight: 800;
-  color: #b7791f;
+  color: var(--mk-warn);
 }
 
 /* Layer links in the inspector */
@@ -1177,7 +737,6 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
 .focus-tabs .add-tab {
   flex: 0 0 auto;
   padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.55);
 }
 .focus-grid {
   flex: 1;
@@ -1230,5 +789,33 @@ html:not(.has-webgl-glass) .liquid-btn.tinted {
   }
   .admin-focus .topbar {
     flex-wrap: wrap;
+  }
+}
+
+/* Style picker popover (components/StylePicker.jsx) */
+.style-pop {
+  inset: 72px 16px auto auto;
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  padding: 16px;
+}
+.style-pop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.style-pop-head strong {
+  font-size: 15px;
+}
+@media (max-width: 700px) {
+  .style-pop {
+    inset: 12px;
+    width: auto;
+    max-height: calc(100vh - 24px);
   }
 }

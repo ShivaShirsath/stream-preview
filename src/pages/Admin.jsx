@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { upload } from '@vercel/blob/client';
 import GlassSurface from '../components/GlassSurface';
 import Logo from '../components/Logo';
+import StylePicker from '../components/StylePicker';
 import OverlayStage from '../components/OverlayStage';
 import { api, session } from '../lib/api';
 import {
@@ -28,7 +29,7 @@ const SAVE_DEBOUNCE_MS = 1200;
 /* ---------- small form controls ---------- */
 function Field({ label, children, hint }) {
   return (
-    <label className="field">
+    <label className="mk-field field">
       <span>{label}</span>
       {children}
       {hint && <small className="muted">{hint}</small>}
@@ -39,7 +40,7 @@ function Num({ label, value, onChange, min, max, step = 1 }) {
   return (
     <Field label={label}>
       <input
-        className="clay-input"
+        className="mk-input"
         type="number"
         value={value ?? 0}
         min={min}
@@ -53,7 +54,7 @@ function Num({ label, value, onChange, min, max, step = 1 }) {
 function Select({ label, value, onChange, options }) {
   return (
     <Field label={label}>
-      <select className="clay-input" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="mk-input" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map(([v, t]) => (
           <option key={v} value={v}>
             {t}
@@ -65,10 +66,10 @@ function Select({ label, value, onChange, options }) {
 }
 function Toggle({ label, checked, onChange }) {
   return (
-    <label className="toggle">
+    <label className="mk-toggle toggle">
       <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="toggle-track">
-        <span className="toggle-thumb" />
+      <span className="mk-toggle__track">
+        <span className="mk-toggle__thumb" />
       </span>
       <span>{label}</span>
     </label>
@@ -77,7 +78,7 @@ function Toggle({ label, checked, onChange }) {
 function Range({ label, value, onChange, min, max, step, format = (v) => v }) {
   return (
     <Field label={`${label} · ${format(value)}`}>
-      <input className="range" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input className="mk-range" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </Field>
   );
 }
@@ -114,13 +115,13 @@ function ImageInspector({ layer, update, user }) {
   return (
     <>
       <Field label="Image URL" hint="PNG, transparent PNG/WebP, GIF, APNG, animated WebP or SVG">
-        <input className="clay-input" value={layer.src} placeholder="https://…" onChange={(e) => update({ src: e.target.value.trim() })} />
+        <input className="mk-input" value={layer.src} placeholder="https://…" onChange={(e) => update({ src: e.target.value.trim() })} />
       </Field>
-      <label className={`clay-btn block ${busy ? 'busy' : ''}`}>
+      <label className={`mk-btn mk-btn--block ${busy ? 'is-busy' : ''}`}>
         {busy ? 'Uploading…' : '⬆️ Upload file'}
         <input hidden type="file" accept="image/*,.svg,.gif,.apng,.webp" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
       </label>
-      {err && <div className="alert">{err}</div>}
+      {err && <div className="mk-alert mk-alert--danger alert">{err}</div>}
       <Select
         label="Fit"
         value={layer.fit}
@@ -140,9 +141,9 @@ function SvgInspector({ layer, update }) {
   return (
     <>
       <Field label="SVG code" hint="CSS & SMIL animations play. Scripts are ignored for safety.">
-        <textarea className="clay-input code" rows={9} value={layer.svg} onChange={(e) => update({ svg: e.target.value })} spellCheck={false} />
+        <textarea className="mk-input mk-input--code" rows={9} value={layer.svg} onChange={(e) => update({ svg: e.target.value })} spellCheck={false} />
       </Field>
-      <label className="clay-btn block">
+      <label className="mk-btn mk-btn--block">
         📄 Load .svg file
         <input hidden type="file" accept=".svg,image/svg+xml" onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
@@ -154,7 +155,7 @@ function TextInspector({ layer, update }) {
   return (
     <>
       <Field label="Text">
-        <textarea className="clay-input" rows={3} value={layer.text} onChange={(e) => update({ text: e.target.value })} />
+        <textarea className="mk-input" rows={3} value={layer.text} onChange={(e) => update({ text: e.target.value })} />
       </Field>
       <div className="grid-2">
         <Num label="Font size" value={layer.fontSize} onChange={(fontSize) => update({ fontSize })} min={8} />
@@ -168,7 +169,7 @@ function TextInspector({ layer, update }) {
       <Select label="Font" value={layer.font} onChange={(font) => update({ font })} options={FONTS.map((f) => [f, f])} />
       <div className="grid-2">
         <Field label="Color">
-          <input className="clay-input color" type="color" value={layer.color} onChange={(e) => update({ color: e.target.value })} />
+          <input className="mk-input mk-input--color" type="color" value={layer.color} onChange={(e) => update({ color: e.target.value })} />
         </Field>
         <Select
           label="Align"
@@ -205,7 +206,7 @@ function ChatInspector({ layer, update }) {
   return (
     <>
       <Field label="YouTube live video URL or ID" hint={chat.video ? (id ? `✅ Video ID: ${id}` : '⚠️ Could not find a video ID') : 'e.g. https://youtube.com/live/abc123XYZ00'}>
-        <input className="clay-input" value={chat.video} placeholder="https://www.youtube.com/watch?v=…" onChange={(e) => set({ video: e.target.value })} />
+        <input className="mk-input" value={chat.video} placeholder="https://www.youtube.com/watch?v=…" onChange={(e) => set({ video: e.target.value })} />
       </Field>
       <Select
         label="Chat source"
@@ -218,7 +219,7 @@ function ChatInspector({ layer, update }) {
       />
       {chat.mode === 'api' ? (
         <>
-          <div className={`info ${apiKey === false ? 'warn' : ''}`}>
+          <div className={`mk-alert mk-alert--info info ${apiKey === false ? 'mk-alert--warn' : ''}`}>
             {apiKey === null && 'Checking server…'}
             {apiKey === true && `✅ YouTube API key configured. The server calls YouTube at most every ${upstream}s per video (shared by all overlays), ≈ ${Math.round((5 * 3600) / upstream) * 5} of the 10,000 daily quota units per 5-hour stream.`}
             {apiKey === false && '⚠️ Needs a YouTube Data API v3 key set as YOUTUBE_API_KEY in Vercel env vars.'}
@@ -243,7 +244,7 @@ function ChatInspector({ layer, update }) {
         </>
       ) : (
         <>
-          <div className="info">YouTube’s own chat box in an iframe. Works without an API key, but it can’t be restyled or made transparent.</div>
+          <div className="mk-alert mk-alert--info info">YouTube’s own chat box in an iframe. Works without an API key, but it can’t be restyled or made transparent.</div>
           <Toggle label="Dark theme" checked={chat.darkEmbed} onChange={(darkEmbed) => set({ darkEmbed })} />
         </>
       )}
@@ -258,13 +259,13 @@ function MediaField({ field, value, onChange, user }) {
   return (
     <>
       <Field label={field.label} hint={field.hint}>
-        <input className="clay-input" value={value || ''} placeholder={field.placeholder || 'https://…'} onChange={(e) => onChange(e.target.value.trim())} />
+        <input className="mk-input" value={value || ''} placeholder={field.placeholder || 'https://…'} onChange={(e) => onChange(e.target.value.trim())} />
       </Field>
-      <label className={`clay-btn sm block ${busy ? 'busy' : ''}`}>
+      <label className={`mk-btn mk-btn--sm mk-btn--block ${busy ? 'is-busy' : ''}`}>
         {busy ? 'Uploading…' : '⬆️ Upload file'}
         <input hidden type="file" accept={field.accept} onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
       </label>
-      {err && <div className="alert">{err}</div>}
+      {err && <div className="mk-alert mk-alert--danger alert">{err}</div>}
     </>
   );
 }
@@ -274,11 +275,11 @@ function UploadAppend({ field, layer, update, user }) {
   const { busy, err, onFile } = useUploader(user, (url) => update({ [field.appendTo]: [...lines(layer[field.appendTo]), url].join('\n') }));
   return (
     <>
-      <label className={`clay-btn sm block ${busy ? 'busy' : ''}`}>
+      <label className={`mk-btn mk-btn--sm mk-btn--block ${busy ? 'is-busy' : ''}`}>
         {busy ? 'Uploading…' : field.label}
         <input hidden type="file" accept={field.accept} onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
       </label>
-      {err && <div className="alert">{err}</div>}
+      {err && <div className="mk-alert mk-alert--danger alert">{err}</div>}
     </>
   );
 }
@@ -312,13 +313,13 @@ function SchemaFields({ layer, update, user, stream }) {
       case 'text':
         return (
           <Field key={i} label={f.label} hint={f.hint}>
-            <input className="clay-input" value={v ?? ''} placeholder={f.placeholder} onChange={(e) => set(e.target.value)} />
+            <input className="mk-input" value={v ?? ''} placeholder={f.placeholder} onChange={(e) => set(e.target.value)} />
           </Field>
         );
       case 'textarea':
         return (
           <Field key={i} label={f.label} hint={f.hint}>
-            <textarea className="clay-input" rows={f.rows || 3} value={v ?? ''} onChange={(e) => set(e.target.value)} />
+            <textarea className="mk-input" rows={f.rows || 3} value={v ?? ''} onChange={(e) => set(e.target.value)} />
           </Field>
         );
       case 'number':
@@ -326,7 +327,7 @@ function SchemaFields({ layer, update, user, stream }) {
       case 'color':
         return (
           <Field key={i} label={f.label}>
-            <input className="clay-input color" type="color" value={hexOf(v, '#ffffff')} onChange={(e) => set(e.target.value)} />
+            <input className="mk-input mk-input--color" type="color" value={hexOf(v, '#ffffff')} onChange={(e) => set(e.target.value)} />
           </Field>
         );
       case 'colorOptional':
@@ -335,7 +336,7 @@ function SchemaFields({ layer, update, user, stream }) {
             <Toggle label={f.label} checked={!!v} onChange={(on) => set(on ? f.fallback : '')} />
             {!!v && (
               <input
-                className="clay-input color"
+                className="mk-input mk-input--color"
                 type="color"
                 title="Background colour (60% opacity)"
                 value={hexOf(v, '#0f0a28')}
@@ -372,7 +373,7 @@ function SchemaFields({ layer, update, user, stream }) {
       case 'datetime':
         return (
           <Field key={i} label={f.label} hint={f.hint}>
-            <input className="clay-input" type="datetime-local" value={toLocalInput(v)} onChange={(e) => e.target.value && set(new Date(e.target.value).toISOString())} />
+            <input className="mk-input" type="datetime-local" value={toLocalInput(v)} onChange={(e) => e.target.value && set(new Date(e.target.value).toISOString())} />
           </Field>
         );
       case 'checks':
@@ -390,7 +391,7 @@ function SchemaFields({ layer, update, user, stream }) {
       case 'action':
         return (
           <div key={i} className="schema-action">
-            <button type="button" className="clay-btn primary block" onClick={() => update(f.patch(layer), { now: true })}>
+            <button type="button" className="mk-btn mk-btn--primary mk-btn--block" onClick={() => update(f.patch(layer), { now: true })}>
               {labelOf(f.label, layer)}
             </button>
             {f.hint && <small className="muted">{f.hint}</small>}
@@ -401,7 +402,7 @@ function SchemaFields({ layer, update, user, stream }) {
           <div key={i} className="schema-action">
             <div className="schema-buttons">
               {f.buttons.map((b, j) => (
-                <button key={j} type="button" className={`clay-btn sm ${b.primary ? 'primary' : ''}`} onClick={() => update(b.patch(layer), { now: true })}>
+                <button key={j} type="button" className={`mk-btn mk-btn--sm ${b.primary ? 'mk-btn--primary' : ''}`} onClick={() => update(b.patch(layer), { now: true })}>
                   {labelOf(b.label, layer)}
                 </button>
               ))}
@@ -479,7 +480,7 @@ function LayerLinks({ links }) {
       <code title={links.byName}>{links.byName.replace(/^https?:\/\/[^/]+/, '')}</code>
       <button
         type="button"
-        className="clay-btn sm"
+        className="mk-btn mk-btn--sm"
         onClick={() =>
           navigator.clipboard?.writeText(links.byName).then(() => {
             setCopied(true);
@@ -489,11 +490,11 @@ function LayerLinks({ links }) {
       >
         {copied ? '✓' : 'Copy'}
       </button>
-      <a className="clay-btn sm" href={links.byName} target="_blank" rel="noreferrer" title="Open this layer alone">
+      <a className="mk-btn mk-btn--sm" href={links.byName} target="_blank" rel="noreferrer" title="Open this layer alone">
         ↗
       </a>
       {links.panel && (
-        <a className="clay-btn sm" href={links.panel} title="Studio panel for just this layer (handy on a phone)">
+        <a className="mk-btn mk-btn--sm" href={links.panel} title="Studio panel for just this layer (handy on a phone)">
           🎛 Panel
         </a>
       )}
@@ -505,7 +506,7 @@ function Inspector({ layer, update, user, canvas, stream, links }) {
   if (!layer)
     return (
       <div className="empty-inspector">
-        <div className="clay big-emoji">🎛️</div>
+        <div className="mk-raised big-emoji">🎛️</div>
         <p>Select a layer on the canvas or in the list to edit it.</p>
       </div>
     );
@@ -520,7 +521,7 @@ function Inspector({ layer, update, user, canvas, stream, links }) {
           {typeInfo(layer.type).icon} {typeInfo(layer.type).label}
         </h3>
         <Field label="Layer name">
-          <input className="clay-input" value={layer.name} onChange={(e) => update({ name: e.target.value })} />
+          <input className="mk-input" value={layer.name} onChange={(e) => update({ name: e.target.value })} />
         </Field>
         <Toggle label="Visible on stream" checked={layer.visible} onChange={(visible) => update({ visible })} />
         {links && <LayerLinks links={links} />}
@@ -544,10 +545,10 @@ function Inspector({ layer, update, user, canvas, stream, links }) {
           <Num label="Height" value={layer.h} onChange={(h) => update({ h: Math.max(20, h) })} min={20} />
         </div>
         <div className="btn-row">
-          <button className="clay-btn sm" onClick={() => center('x')}>
+          <button className="mk-btn mk-btn--sm" onClick={() => center('x')}>
             ↔ Center X
           </button>
-          <button className="clay-btn sm" onClick={() => center('y')}>
+          <button className="mk-btn mk-btn--sm" onClick={() => center('y')}>
             ↕ Center Y
           </button>
         </div>
@@ -587,7 +588,7 @@ function SizeInput({ label, value, max, onCommit }) {
   return (
     <Field label={label}>
       <input
-        className="clay-input"
+        className="mk-input"
         type="number"
         inputMode="numeric"
         min={CANVAS_MIN}
@@ -616,7 +617,7 @@ function CanvasSettings({ canvas, onChange }) {
   return (
     <>
       <select
-        className="clay-input"
+        className="mk-input"
         value={custom ? 'custom' : key}
         onChange={(e) => {
           if (e.target.value === 'custom') return setCustomPicked(true);
@@ -637,7 +638,7 @@ function CanvasSettings({ canvas, onChange }) {
           <SizeInput label="Width" value={canvas.width} max={canvasMaxFor(canvas.height)} onCommit={(width) => setCustom({ width })} />
           <button
             type="button"
-            className="clay-btn sm canvas-swap"
+            className="mk-btn mk-btn--sm canvas-swap"
             title="Swap width and height"
             aria-label="Swap width and height"
             onClick={() => setCustom({ width: canvas.height, height: canvas.width })}
@@ -666,7 +667,7 @@ const streamHint = (video) =>
       : '⚠️ Could not find a video ID';
 
 /* ---------- main admin ---------- */
-export default function Admin({ user, onLogout }) {
+export default function Admin({ user, onLogout, theme }) {
   const [config, setConfig] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [saveState, setSaveState] = useState('saved');
@@ -685,17 +686,24 @@ export default function Admin({ user, onLogout }) {
   const { search } = useLocation();
   const focus = useMemo(() => parseSelection(search), [search]);
 
+  // The style saved with the overlay wins over this device's last choice (it follows you around).
+  const setTheme = theme?.set;
+
   useEffect(() => {
     let cancelled = false;
     api.loadMine().then(
       // Never let a late load response clobber edits made since.
-      (d) => !cancelled && setConfig((prev) => prev ?? d.config),
+      (d) => {
+        if (cancelled) return;
+        setConfig((prev) => prev ?? d.config);
+        if (d.config?.ui) setTheme?.(d.config.ui);
+      },
       (e) => !cancelled && (e.status === 401 ? onLogout() : setLoadError(e.message)),
     );
     return () => {
       cancelled = true;
     };
-  }, [onLogout]);
+  }, [onLogout, setTheme]);
 
   const save = useCallback(async () => {
     clearTimeout(saveTimer.current);
@@ -730,6 +738,8 @@ export default function Admin({ user, onLogout }) {
     },
     [save],
   );
+
+  const pickStyle = (ui) => change((c) => ({ ...c, ui }));
 
   const updateLayer = useCallback(
     (id, patch, opts) => change((c) => ({ ...c, layers: c.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) }), opts),
@@ -829,10 +839,10 @@ export default function Admin({ user, onLogout }) {
   if (loadError)
     return (
       <div className="login-wrap">
-        <div className="glass login-card">
+        <div className="mk-surface login-card">
           <h2>Couldn’t load your overlay</h2>
           <p className="muted">{loadError}</p>
-          <button className="clay-btn primary" onClick={() => window.location.reload()}>
+          <button className="mk-btn mk-btn--primary" onClick={() => window.location.reload()}>
             Retry
           </button>
         </div>
@@ -859,7 +869,7 @@ export default function Admin({ user, onLogout }) {
   if (matches)
     return (
       <div className="admin admin-focus">
-        <header className="topbar glass-slab" data-glass>
+        <header className="topbar mk-surface" data-glass>
           <GlassSurface />
           <div className="brand">
             <Logo size={36} />
@@ -873,20 +883,21 @@ export default function Admin({ user, onLogout }) {
               <span className="dot" /> {statusText}
             </span>
             {saveState === 'error' && (
-              <button className="clay-btn sm" onClick={save}>
+              <button className="mk-btn mk-btn--sm" onClick={save}>
                 Retry
               </button>
             )}
-            <a className="clay-btn sm" href={`/${user}/preview/settings`} target="_blank" rel="noreferrer">
+            <StylePicker theme={theme} onPick={pickStyle} label={false} />
+            <a className="mk-btn mk-btn--sm" href={`/${user}/preview/settings`} target="_blank" rel="noreferrer">
               Layers & links
             </a>
-            <a className="clay-btn sm primary" href="/admin">
+            <a className="mk-btn mk-btn--sm mk-btn--primary" href="/admin">
               Full studio
             </a>
           </div>
         </header>
         {!matches.length ? (
-          <section className="panel glass-slab focus-empty" data-glass>
+          <section className="panel mk-surface focus-empty" data-glass>
             <GlassSurface />
             <p>
               No layer matches <code>{search}</code>. Layers are listed on the <a href={`/${user}/preview/settings`}>Layers & links</a> page.
@@ -897,14 +908,14 @@ export default function Admin({ user, onLogout }) {
             {matches.length > 1 && (
               <nav className="focus-tabs">
                 {matches.map((l) => (
-                  <button key={l.id} className={`add-tab ${l.id === activeId ? 'active' : ''}`} onClick={() => setSelectedId(l.id)}>
+                  <button key={l.id} className={`mk-tab add-tab ${l.id === activeId ? 'is-active' : ''}`} onClick={() => setSelectedId(l.id)}>
                     {typeInfo(l.type).icon} {l.name}
                   </button>
                 ))}
               </nav>
             )}
             <div className="focus-grid">
-              <section className="panel glass-slab focus-preview" data-glass>
+              <section className="panel mk-surface focus-preview" data-glass>
                 <GlassSurface />
                 <h3>
                   {typeInfo(selected.type).icon} {selected.name} <span className="muted">· {componentName(selected.type)}</span>
@@ -912,7 +923,7 @@ export default function Admin({ user, onLogout }) {
                 <FocusPreview config={config} layer={selected} />
                 <p className="muted focus-note">Studio preview with sample data. Buttons here update the stream within a few seconds.</p>
               </section>
-              <aside className="panel inspector glass-slab" data-glass>
+              <aside className="panel inspector mk-surface" data-glass>
                 <GlassSurface />
                 <Inspector {...inspectorProps} />
               </aside>
@@ -925,7 +936,7 @@ export default function Admin({ user, onLogout }) {
   return (
     <div className="admin">
       {/* Panels are WebGL liquid glass (GlassScene in AdminRoot); controls inside stay clay */}
-      <header className="topbar glass-slab" data-glass>
+      <header className="topbar mk-surface" data-glass>
         <GlassSurface />
         <div className="brand">
           <Logo size={40} />
@@ -934,13 +945,13 @@ export default function Admin({ user, onLogout }) {
             <span className="muted">Overlay studio</span>
           </div>
         </div>
-        <div className="url-pill clay-inset" title={previewUrl}>
+        <div className="url-pill mk-inset" title={previewUrl}>
           <span className="dot live" />
           <code>{previewUrl}</code>
-          <button className="clay-btn sm" onClick={copyUrl}>
+          <button className="mk-btn mk-btn--sm" onClick={copyUrl}>
             {copied ? '✓ Copied' : 'Copy'}
           </button>
-          <a className="clay-btn sm primary" href={previewUrl} target="_blank" rel="noreferrer">
+          <a className="mk-btn mk-btn--sm mk-btn--primary" href={previewUrl} target="_blank" rel="noreferrer">
             Open ↗
           </a>
         </div>
@@ -949,28 +960,29 @@ export default function Admin({ user, onLogout }) {
             <span className="dot" /> {statusText}
           </span>
           {saveState === 'error' && (
-            <button className="clay-btn sm" onClick={save}>
+            <button className="mk-btn mk-btn--sm" onClick={save}>
               Retry
             </button>
           )}
-          <a className="clay-btn sm" href={`/${user}/preview/settings`} target="_blank" rel="noreferrer" title="Every layer with its link, size and settings">
+          <StylePicker theme={theme} onPick={pickStyle} />
+          <a className="mk-btn mk-btn--sm" href={`/${user}/preview/settings`} target="_blank" rel="noreferrer" title="Every layer with its link, size and settings">
             Layers & links
           </a>
-          <span className="user-chip clay">👤 {user}</span>
-          <button className="clay-btn sm" onClick={onLogout}>
+          <span className="user-chip mk-raised">👤 {user}</span>
+          <button className="mk-btn mk-btn--sm" onClick={onLogout}>
             Log out
           </button>
         </div>
       </header>
 
-      <aside className="panel layers-panel glass-slab" data-glass>
+      <aside className="panel layers-panel mk-surface" data-glass>
         <GlassSurface />
         <section className="panel-section">
           <h3>Add layer</h3>
           {/* Widgets are grouped in tabs so 18 types fit the panel */}
-          <div className="add-tabs" role="tablist">
+          <div className="mk-tabs add-tabs" role="tablist">
             {GROUPS.map((g) => (
-              <button key={g} role="tab" aria-selected={addGroup === g} className={`add-tab ${addGroup === g ? 'active' : ''}`} onClick={() => setAddGroup(g)}>
+              <button key={g} role="tab" aria-selected={addGroup === g} className={`mk-tab add-tab ${addGroup === g ? 'is-active' : ''}`} onClick={() => setAddGroup(g)}>
                 {g}
               </button>
             ))}
@@ -979,7 +991,7 @@ export default function Admin({ user, onLogout }) {
             {Object.entries(ALL_TYPES)
               .filter(([, t]) => t.group === addGroup)
               .map(([type, t]) => (
-                <button key={type} className="clay-tile" onClick={() => addLayer(type)} title={t.desc}>
+                <button key={type} className="mk-tile" onClick={() => addLayer(type)} title={t.desc}>
                   <span className="tile-icon">{t.icon}</span>
                   {t.label}
                 </button>
@@ -991,7 +1003,7 @@ export default function Admin({ user, onLogout }) {
           {!config.layers.length && <p className="muted">No layers yet — add one above.</p>}
           <ul className="layer-list">
             {[...config.layers].reverse().map((l) => (
-              <li key={l.id} className={`layer-item clay-card ${l.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(l.id)}>
+              <li key={l.id} className={`layer-item mk-card ${l.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(l.id)}>
                 <button
                   className={`eye ${l.visible ? '' : 'off'}`}
                   title={l.visible ? 'Hide' : 'Show'}
@@ -1026,7 +1038,7 @@ export default function Admin({ user, onLogout }) {
           <h3>YouTube stream</h3>
           <Field label="Live video URL" hint={streamHint(config.stream?.video)}>
             <input
-              className="clay-input"
+              className="mk-input"
               value={config.stream?.video || ''}
               placeholder="https://youtube.com/live/…"
               onChange={(e) => change((c) => ({ ...c, stream: { ...c.stream, video: e.target.value } }))}
@@ -1039,7 +1051,7 @@ export default function Admin({ user, onLogout }) {
         </section>
       </aside>
 
-      <main className="stage-area glass-slab" data-glass ref={stageWrap}>
+      <main className="stage-area mk-surface" data-glass ref={stageWrap}>
         <GlassSurface />
         <div className="stage-frame" style={{ width: config.canvas.width * scale, height: config.canvas.height * scale }}>
           <OverlayStage config={config} editor scale={scale} selectedId={selectedId} onSelect={setSelectedId} onLayerChange={updateLayer} />
@@ -1047,7 +1059,7 @@ export default function Admin({ user, onLogout }) {
         <div className="stage-hint muted">Drag to move · corners to resize (Shift = keep ratio) · arrows nudge · Del removes · ⌘/Ctrl+S saves</div>
       </main>
 
-      <aside className="panel inspector glass-slab" data-glass>
+      <aside className="panel inspector mk-surface" data-glass>
         <GlassSurface />
         <Inspector {...inspectorProps} />
       </aside>

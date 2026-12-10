@@ -1,4 +1,4 @@
-/* Landing page (/). Builds on the glass/clay primitives in admin.css.
+/* Landing page (/). Looks come from morphkit tokens (--mk-*); this file is layout + details.
  * Layout: the page is exactly one screen (100dvh) and never scrolls; panels scroll inside.
  *   ≥ 1000px wide: two columns (hero + access list | accordion of details)
  *   <  1000px wide: one column that scrolls inside the viewport
@@ -22,43 +22,30 @@
 .home code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.86em;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--mk-accent-soft);
   padding: 2px 6px;
   border-radius: 6px;
   color: var(--ink);
+  text-shadow: none;
   white-space: nowrap;
 }
-/* Liquid glass containers, claymorphic content.
- * Clay = puffy light surfaces: soft outer shadow + inner highlight (top-left) + inner shade
- * (bottom-right). Outer shadows are kept small and every scroll area is padded enough that they
- * never get cropped. */
-.home {
-  --clay-soft:
-    5px 6px 14px rgba(124, 92, 255, 0.16),
-    -4px -4px 10px rgba(255, 255, 255, 0.5),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.95),
-    inset -3px -3px 7px rgba(124, 92, 255, 0.14);
-  --clay-hollow:
-    inset 3px 3px 8px rgba(124, 92, 255, 0.16),
-    inset -3px -3px 8px rgba(255, 255, 255, 0.85);
-}
-.home .clay,
-.home .acc-icon {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(240, 235, 255, 0.72));
-  border: 0;
-  box-shadow: var(--clay-soft);
+.home .acc-icon,
+.home .feature-icon {
+  background: var(--mk-raised-texture), var(--mk-raised-bg);
+  border: var(--mk-raised-border);
+  box-shadow: var(--mk-raised-shadow);
 }
 .home .avatar,
 .home .step-num {
-  box-shadow:
-    3px 4px 10px rgba(124, 92, 255, 0.28),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.45),
-    inset -3px -3px 6px rgba(60, 20, 160, 0.3);
+  color: var(--mk-primary-text);
+  background: var(--mk-primary-bg);
+  box-shadow: var(--mk-primary-shadow);
 }
 .home .timeline-well,
 .home .run-steps {
-  background: rgba(243, 239, 255, 0.6);
-  box-shadow: var(--clay-hollow);
+  background: var(--mk-inset-texture), var(--mk-inset-bg);
+  box-shadow: var(--mk-inset-shadow);
+  border: var(--mk-inset-border);
 }
 
 /* ---------- shell ---------- */
@@ -136,7 +123,7 @@
   font-size: clamp(34px, min(5.4vh, 4.2vw), 58px);
   font-weight: 800;
   line-height: 1.05;
-  background: linear-gradient(120deg, #6a45ff, #ff4f9a);
+  background: linear-gradient(120deg, var(--mk-accent), var(--mk-accent-2));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -151,10 +138,6 @@
   margin-top: 4px;
 }
 
-/* ---------- glass slabs (drawn by GlassScene; transparent in the DOM) ---------- */
-.home .glass-slab {
-  border-radius: 28px;
-}
 .users-card {
   padding: clamp(16px, 2.4vh, 24px);
   display: grid;
@@ -180,7 +163,7 @@
   padding: 10px 4px;
 }
 .user-row + .user-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.6);
+  border-top: 1px solid var(--mk-divider);
 }
 .avatar {
   width: 36px;
@@ -189,8 +172,6 @@
   display: grid;
   place-items: center;
   font-weight: 800;
-  color: #fff;
-  background: linear-gradient(145deg, #ff8ac2, #7c5cff);
 }
 .user-meta {
   display: grid;
@@ -272,8 +253,17 @@
   outline: 2px solid var(--violet);
   outline-offset: 2px;
 }
-html:not(.has-webgl-glass) .acc-heading button {
-  background: rgba(255, 255, 255, 0.3);
+.acc-heading button {
+  background: var(--mk-card-texture), var(--mk-card-bg);
+  border: var(--mk-card-border);
+  box-shadow: var(--mk-card-shadow);
+  outline: var(--mk-card-outline);
+  outline-offset: var(--mk-card-outline-offset);
+}
+.acc-item.open .acc-heading button {
+  background: var(--mk-raised-texture), var(--mk-raised-bg);
+  border: var(--mk-raised-border);
+  box-shadow: var(--mk-raised-shadow);
 }
 .acc-icon {
   width: 40px;
@@ -311,7 +301,7 @@ html:not(.has-webgl-glass) .acc-heading button {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 18px 22px 24px 18px; /* room for clay shadows and hover swell; nothing reaches the clip edge */
+  padding: 18px 22px 24px 18px; /* room for shadows and hover swell; nothing reaches the clip edge */
   display: grid;
   align-content: start;
   gap: 14px;
@@ -347,14 +337,9 @@ html:not(.has-webgl-glass) .acc-heading button {
   gap: 6px;
   align-content: start;
 }
-/* Content cards are liquid glass (GlassScene); their icon sits in a small clay tile. */
+/* Content cards are .mk-surface (liquid glass under the Liquid morph); icons sit in raised tiles. */
 .glass-card {
   position: relative;
-  border-radius: 20px;
-}
-html:not(.has-webgl-glass) .glass-card {
-  background: rgba(255, 255, 255, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.7);
 }
 .feature-icon {
   width: 44px;
@@ -364,8 +349,6 @@ html:not(.has-webgl-glass) .glass-card {
   font-size: 22px;
   border-radius: 14px;
   margin-bottom: 4px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(240, 235, 255, 0.72));
-  box-shadow: var(--clay-soft);
 }
 .feature h3,
 .step h3 {
@@ -391,8 +374,6 @@ html:not(.has-webgl-glass) .glass-card {
   display: grid;
   place-items: center;
   font-weight: 800;
-  color: #fff;
-  background: linear-gradient(145deg, #9a7dff, #6a45ff);
 }
 .stats {
   display: grid;
@@ -413,7 +394,7 @@ html:not(.has-webgl-glass) .glass-card {
   font-size: 12.5px;
   color: var(--muted);
 }
-/* Built with AI: intro + stats stay fixed; the commit log scrolls inside its own clay well. */
+/* Built with AI: intro + stats stay fixed; the commit log scrolls inside its own inset well. */
 .acc-body.split:not([hidden]) {
   display: flex;
   flex-direction: column;
@@ -455,7 +436,7 @@ html:not(.has-webgl-glass) .glass-card {
   top: 16px;
   bottom: -14px;
   width: 2px;
-  background: linear-gradient(#a78bfa, #ff9fcd);
+  background: linear-gradient(var(--mk-accent), var(--mk-accent-2));
   border-radius: 2px;
 }
 .timeline li {
@@ -493,7 +474,7 @@ html:not(.has-webgl-glass) .glass-card {
   font-weight: 700;
   color: var(--violet);
   text-decoration: none;
-  background: rgba(124, 92, 255, 0.12);
+  background: var(--mk-accent-soft);
   padding: 1px 7px;
   border-radius: 6px;
 }
@@ -607,7 +588,7 @@ a.hash:hover {
     padding-right: 0;
     padding-top: 24px;
   }
-  .hero-cta .clay-btn {
+  .hero-cta .mk-btn {
     flex: 1;
   }
   .acc-heading button {

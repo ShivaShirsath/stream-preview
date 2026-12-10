@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import GlassScene from '../components/GlassScene';
 import { session } from '../lib/api';
+import { THEME_KEY, useMorph } from '../lib/theme';
 import Admin from './Admin';
 import Login from './Login';
 import '../styles/admin.css';
 
 export default function AdminRoot() {
   const [user, setUser] = useState(() => (session.token ? session.user : null));
+  // Studio style (morphkit): remembered on this device and saved with the overlay (config.ui).
+  const theme = useMorph({ storageKey: THEME_KEY });
   const logout = useCallback(() => {
     session.clear();
     setUser(null);
@@ -25,10 +28,10 @@ export default function AdminRoot() {
   }, []);
 
   return (
-    <div className="admin-app">
-      {/* WebGL backdrop; the login card is rendered as refractive glass */}
-      <GlassScene />
-      {user ? <Admin user={user} onLogout={logout} /> : <Login onLogin={setUser} />}
+    <div className="admin-app mk-app" {...theme.attrs}>
+      {/* Liquid morph: WebGL backdrop + refractive glass for every [data-glass] panel */}
+      {theme.morph === 'liquid' && <GlassScene scheme={theme.scheme} />}
+      {user ? <Admin user={user} onLogout={logout} theme={theme} /> : <Login onLogin={setUser} />}
     </div>
   );
 }
