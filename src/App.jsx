@@ -5,6 +5,7 @@ import Preview from './pages/Preview';
 const AdminRoot = lazy(() => import('./pages/AdminRoot'));
 const Home = lazy(() => import('./pages/Home'));
 const OverlaySettings = lazy(() => import('./pages/OverlaySettings'));
+const Design = lazy(() => import('./pages/Design'));
 
 export default function App() {
   return (
@@ -22,6 +23,14 @@ export default function App() {
         element={
           <Suspense fallback={null}>
             <AdminRoot />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/design"
+        element={
+          <Suspense fallback={null}>
+            <Design />
           </Suspense>
         }
       />

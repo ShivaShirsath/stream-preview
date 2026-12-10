@@ -1,0 +1,105 @@
+/* /design gallery (pages/Design.jsx). Looks come from morphkit; this is layout only. */
+.ds-page {
+  padding: clamp(14px, 3vw, 32px);
+  font-size: 14px;
+}
+.ds-page h1,
+.ds-page h3,
+.ds-page p {
+  margin: 0;
+}
+.ds-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  margin-bottom: 24px;
+}
+.ds-head h1 {
+  font-size: clamp(22px, 3vw, 32px);
+}
+.ds-head p {
+  margin-top: 6px;
+  max-width: 62ch;
+}
+.ds-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 22px;
+}
+.ds-grid.is-both {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 620px), 1fr));
+}
+.ds-pair {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+}
+.ds-spec {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  /* offscreen specimens skip rendering (and their animations) */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+.ds-stage {
+  padding: 26px 18px;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--mk-divider);
+}
+.ds-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+.ds-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ds-panel-head h3 {
+  font-size: 17px;
+}
+.ds-panel-head p {
+  font-size: 12.5px;
+}
+.ds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ds-row .mk-btn {
+  flex: 1;
+}
+.ds-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+.ds-notes {
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 0 6px;
+}
+.ds-notes summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--mk-text-2);
+}
+.ds-notes p {
+  margin-top: 6px;
+}
