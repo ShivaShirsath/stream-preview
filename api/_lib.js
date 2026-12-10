@@ -123,6 +123,13 @@ function canvasSize(c = {}) {
   return { width, height };
 }
 
+function cleanUi(ui) {
+  if (!ui || typeof ui !== 'object') return undefined;
+  const morph = String(ui.morph || '').replace(/[^a-z0-9-]/g, '').slice(0, 24);
+  const scheme = ['light', 'dark', 'auto'].includes(ui.scheme) ? ui.scheme : 'light';
+  return morph ? { morph, scheme } : undefined;
+}
+
 export async function writeConfig(user, input) {
   if (!input || typeof input !== 'object' || !Array.isArray(input.layers)) {
     throw Object.assign(new Error('Invalid overlay config'), { status: 400 });
@@ -140,6 +147,8 @@ export async function writeConfig(user, input) {
     // The YouTube live stream every widget (chat, alerts, goals, stats) follows unless it sets its own.
     stream: { video: String(input.stream?.video || '').slice(0, 300) },
     layers: input.layers.slice(0, 100),
+    // The owner's studio style (morphkit morph + colour scheme); the settings page uses it too.
+    ui: cleanUi(input.ui),
   };
   const body = JSON.stringify(config);
   if (Buffer.byteLength(body) > MAX_CONFIG_BYTES) {
