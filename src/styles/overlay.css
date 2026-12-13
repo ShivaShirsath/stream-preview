@@ -56,6 +56,11 @@ html.overlay-mode #root {
   width: 100%;
   height: 100%;
 }
+/* Per-layer box: background, border, padding, shadow, corner radius, clip (lib/layer-style.js) */
+.layer-box {
+  position: relative;
+  box-sizing: border-box;
+}
 .layer-media {
   width: 100%;
   height: 100%;

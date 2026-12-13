@@ -227,6 +227,9 @@ small.muted {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* clip, not just hidden: focusing a control (e.g. a toggle's hidden checkbox) must never scroll the
+     panel itself and push its content out of view; only .inspector-scroll / .layers-panel scroll */
+  overflow: clip;
 }
 .panel-section {
   padding: 16px 18px;
@@ -470,6 +473,31 @@ small.muted {
   right: -15px;
   bottom: -15px;
   cursor: nwse-resize;
+}
+.handle-n,
+.handle-s {
+  left: calc(50% - 13px);
+  cursor: ns-resize;
+}
+.handle-n {
+  top: -15px;
+}
+.handle-s {
+  bottom: -15px;
+}
+.handle-e,
+.handle-w {
+  top: calc(50% - 13px);
+  cursor: ew-resize;
+}
+.handle-e {
+  right: -15px;
+}
+.handle-w {
+  left: -15px;
+}
+.layer.editable.locked {
+  cursor: default;
 }
 
 /* ---------- inspector ---------- */
@@ -818,4 +846,449 @@ small.muted {
     width: auto;
     max-height: calc(100vh - 24px);
   }
+}
+
+/* ---------- collapsible panel sections (components/LayerTools.jsx Section) ---------- */
+.insp-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.insp-section > summary::-webkit-details-marker {
+  display: none;
+}
+.insp-section > summary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+  opacity: 0.55;
+  flex: none;
+}
+.insp-section[open] > summary::before {
+  transform: rotate(45deg) translate(-2px, -1px);
+}
+.insp-section > summary h4,
+.layers-panel .insp-section > summary h4 {
+  flex: 1;
+}
+.layers-panel .insp-section > summary h4 {
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.insp-section[open] > .insp-body {
+  margin-top: 6px;
+}
+
+/* ---------- arrange: align grid + move pad ---------- */
+.arrange {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+.arrange-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.align-grid,
+.move-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.align-grid .mk-btn,
+.move-pad .mk-btn {
+  padding: 0;
+  min-width: 0;
+  height: 30px;
+  font-size: 14px;
+  justify-content: center;
+}
+.move-pad {
+  grid-template-areas:
+    '. up .'
+    'left step right'
+    '. down .';
+}
+.mp-up {
+  grid-area: up;
+}
+.mp-left {
+  grid-area: left;
+}
+.mp-right {
+  grid-area: right;
+}
+.mp-down {
+  grid-area: down;
+}
+.mp-step {
+  grid-area: step;
+  height: 30px;
+  padding: 0 2px;
+  text-align: center;
+  font-size: 12px;
+  min-width: 0;
+}
+.arrange-row {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.arrange-row .mini-num {
+  width: 78px;
+  flex: none;
+}
+.arrange-row .btn-row {
+  flex: 1;
+  margin-top: 0;
+}
+.btn-row.tight {
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.btn-row.tight .mk-btn,
+.btn-grid-3 .mk-btn {
+  flex: 1;
+  justify-content: center;
+  white-space: nowrap;
+  padding-inline: 6px;
+}
+.btn-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 10px;
+  margin-top: 12px;
+}
+.mini-num {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.mini-num .mk-input {
+  padding-block: 7px;
+  min-width: 0;
+}
+.toggle-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+}
+.order-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.4fr 1fr 1fr;
+  gap: 4px;
+  margin-top: 12px;
+}
+.order-row .mk-btn {
+  padding-inline: 2px;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.order-row .mk-btn:disabled,
+.history-btns .mk-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.danger-btn:hover {
+  color: var(--danger);
+}
+.history-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* optional colour: switch + colour well + opacity */
+.color-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.color-opt-row .mk-input--color {
+  width: 56px;
+  flex: none;
+}
+.color-opt-row .mk-range {
+  flex: 1;
+}
+.color-opt-pct {
+  font-size: 12px;
+  width: 36px;
+  text-align: right;
+}
+
+/* ---------- inner elements ---------- */
+.part-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.part-item {
+  border-radius: 10px;
+  border: 1px solid var(--mk-divider);
+}
+.part-item.open {
+  border-color: var(--mk-accent);
+  padding-bottom: 10px;
+}
+.part-row {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.part-row:hover {
+  background: color-mix(in oklab, var(--mk-accent) 10%, transparent);
+  border-radius: 10px;
+}
+.part-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--mk-divider);
+  flex: none;
+}
+.part-dot.on {
+  background: var(--mk-accent);
+  border-color: var(--mk-accent);
+}
+.part-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.part-cls {
+  font-size: 10.5px;
+  opacity: 0.6;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.part-count {
+  font-size: 11px;
+}
+.part-editor {
+  padding: 0 10px;
+}
+.part-item > .mk-btn--block {
+  margin: 8px 10px 0;
+  width: calc(100% - 20px);
+}
+.part-empty {
+  font-size: 12.5px;
+}
+.part-highlight {
+  /* drawn on the scaled-down stage, so thick */
+  outline: 10px dashed #ffcc33 !important;
+  outline-offset: 2px;
+  background-color: rgb(255 204 51 / 0.3) !important;
+}
+
+/* ---------- layers list ---------- */
+.layers-section {
+  min-height: 260px;
+}
+.layers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.layers-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.layer-filter {
+  margin-top: 10px;
+  padding-block: 7px;
+}
+.layer-text-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.layer-meta {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layer-rename {
+  padding: 3px 6px;
+  font-size: 13px;
+}
+.layer-item.is-hidden .layer-text-col {
+  opacity: 0.55;
+}
+.layer-item .lock {
+  font-size: 12px;
+  opacity: 0.35;
+}
+.layer-item .lock.on {
+  opacity: 1;
+}
+/* Row actions appear on hover / for the selected layer, so names get the room otherwise. */
+.layer-item .layer-actions {
+  display: none;
+}
+.layer-item {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.layer-item:hover .layer-actions,
+.layer-item.active .layer-actions {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  opacity: 1;
+}
+
+/* ---------- import / export dialog + toast ---------- */
+.transfer-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+}
+.transfer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.transfer-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.transfer-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--mk-divider);
+}
+.transfer-block h4 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.transfer-dialog .mk-field,
+.transfer-dialog .mk-toggle,
+.transfer-dialog .mk-alert {
+  margin-top: 12px;
+}
+.transfer-dialog .mk-tabs {
+  margin-top: 12px;
+}
+.import-preview p {
+  margin: 10px 0 6px;
+}
+.import-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  max-height: 160px;
+  overflow: auto;
+}
+.studio-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+/* ---------- layers list: drag and drop ---------- */
+.layer-item {
+  position: relative;
+}
+.grip {
+  flex: none;
+  width: 14px;
+  margin-right: -4px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: grab;
+  touch-action: none; /* touch drags start here; the rest of the row still scrolls the list */
+  user-select: none;
+}
+.layer-item:hover .grip {
+  opacity: 0.9;
+}
+.layer-item.dragging {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: var(--mk-accent);
+}
+.layer-item.drop-before::before,
+.layer-item.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--mk-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mk-accent) 25%, transparent);
+  pointer-events: none;
+}
+.layer-item.drop-before::before {
+  top: -7px;
+}
+.layer-item.drop-after::after {
+  bottom: -7px;
+}
+body.row-dragging,
+body.row-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
 }

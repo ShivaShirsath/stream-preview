@@ -56,7 +56,7 @@ export const FONTS = ['Plus Jakarta Sans', 'Inter', 'Poppins', 'Bebas Neue', 'Mo
 
 export const LAYER_TYPES = {
   image: { label: 'Image / GIF', icon: '🖼️' },
-  svg: { label: 'Animated SVG', icon: '✨' },
+  svg: { label: 'SVG', icon: '✨' },
   chat: { label: 'Live chat', icon: '💬' },
   text: { label: 'Text', icon: '🔤' },
 };

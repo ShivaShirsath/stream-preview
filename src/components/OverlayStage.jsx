@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Lazy from './Lazy';
 import { svgToDataUri } from '../lib/layers';
+import { boxStyle, layerCss } from '../lib/layer-style';
 import { preload } from '../lib/use-lazy';
 import { loadChat, loadWidgets, loadersFor } from '../lib/widget-loaders';
 
@@ -50,21 +51,34 @@ function LayerContent({ layer, editor, stream }) {
   }
 }
 
+// .layer (place, size, rotation, flip, opacity, blend) > animation wrappers > .layer-box (background,
+// border, padding, shadow, corner radius and "clip content") > the content. The box sits inside the
+// animations so it moves with the content, and the handles sit outside it so clipping never hides them.
 function LayerBox({ layer, editor, selected, onPointerDown, stream }) {
   const a = layer.anim || {};
+  const css = layerCss(layer);
+  const transform = [
+    layer.rotation ? `rotate(${layer.rotation}deg)` : '',
+    layer.flipX || layer.flipY ? `scale(${layer.flipX ? -1 : 1}, ${layer.flipY ? -1 : 1})` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div
-      className={`layer ${editor ? 'editable' : ''} ${selected ? 'selected' : ''} ${!layer.visible ? 'hidden-layer' : ''}`}
+      data-lid={layer.id}
+      className={`layer ${editor ? 'editable' : ''} ${editor && layer.locked ? 'locked' : ''} ${selected ? 'selected' : ''} ${!layer.visible ? 'hidden-layer' : ''}`}
       style={{
         left: layer.x,
         top: layer.y,
         width: layer.w,
         height: layer.h,
         opacity: layer.visible ? layer.opacity : 0.25,
-        transform: layer.rotation ? `rotate(${layer.rotation}deg)` : undefined,
+        transform: transform || undefined,
+        mixBlendMode: layer.blend && layer.blend !== 'normal' ? layer.blend : undefined,
       }}
       onPointerDown={editor ? (e) => onPointerDown(e, layer, 'move') : undefined}
     >
+      {css && <style>{css}</style>}
       <div className={`fill anim-loop-${a.loop || 'none'}`} style={{ animationDuration: `${a.loopDuration || 3}s` }}>
         <div
           // Remount on animation change so the entrance replays while editing.
@@ -72,15 +86,21 @@ function LayerBox({ layer, editor, selected, onPointerDown, stream }) {
           className={`fill anim-enter-${a.enter || 'none'}`}
           style={{ animationDuration: `${a.duration ?? 0.8}s`, animationDelay: `${a.delay || 0}s` }}
         >
-          <LayerContent layer={layer} editor={editor} stream={stream} />
+          <div className="fill layer-box" style={boxStyle(layer)}>
+            <LayerContent layer={layer} editor={editor} stream={stream} />
+          </div>
         </div>
       </div>
       {editor && selected && (
         <>
-          <span className="layer-label">{layer.name}</span>
-          {['nw', 'ne', 'sw', 'se'].map((h) => (
-            <span key={h} className={`handle handle-${h}`} onPointerDown={(e) => onPointerDown(e, layer, h)} />
-          ))}
+          <span className="layer-label">
+            {layer.locked ? '🔒 ' : ''}
+            {layer.name}
+          </span>
+          {!layer.locked &&
+            ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((h) => (
+              <span key={h} className={`handle handle-${h}`} onPointerDown={(e) => onPointerDown(e, layer, h)} />
+            ))}
         </>
       )}
     </div>
@@ -95,6 +115,7 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
     e.stopPropagation();
     if (e.button !== 0) return;
     onSelect?.(layer.id);
+    if (layer.locked) return; // locked layers can be picked but not dragged
     drag.current = { id: layer.id, mode, startX: e.clientX, startY: e.clientY, orig: { x: layer.x, y: layer.y, w: layer.w, h: layer.h }, keepRatio: e.shiftKey };
     e.currentTarget.setPointerCapture?.(e.pointerId);
     window.addEventListener('pointermove', onMove);
@@ -116,7 +137,11 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
       if (d.mode.includes('s')) h = o.h + dy;
       if (d.mode.includes('w')) w = o.w - dx;
       if (d.mode.includes('n')) h = o.h - dy;
-      if (e.shiftKey) h = (w * o.h) / o.w; // Shift keeps aspect ratio
+      if (e.shiftKey) {
+        // Shift keeps the aspect ratio (top/bottom edge handles drive the width instead)
+        if (d.mode === 'n' || d.mode === 's') w = (h * o.w) / o.h;
+        else h = (w * o.h) / o.w;
+      }
       w = Math.max(20, w);
       h = Math.max(20, h);
       if (d.mode.includes('w')) x = o.x + (o.w - w);

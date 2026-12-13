@@ -367,7 +367,7 @@ export const WIDGETS = { ...CORE_WIDGETS, ...EXTRA_WIDGETS };
 // in this order inside each group tab.
 export const ALL_TYPES = {
   image: { ...LAYER_TYPES.image, group: 'Basics', desc: 'PNG, GIF, WebP, AVIF. Upload or paste a URL.' },
-  svg: { ...LAYER_TYPES.svg, group: 'Basics', desc: 'Animated SVG code, drawn safely as an image.' },
+  svg: { ...LAYER_TYPES.svg, group: 'Basics', desc: 'SVG code or file (animations play), drawn safely as an image.' },
   text: { ...LAYER_TYPES.text, group: 'Time & text', desc: 'Banners and lower thirds.' },
   chat: { ...LAYER_TYPES.chat, group: 'YouTube live', desc: 'Styled transparent YouTube live chat with emojis.' },
   ...WIDGETS,
