@@ -1292,3 +1292,81 @@ body.row-dragging * {
   cursor: grabbing !important;
   user-select: none !important;
 }
+
+/* Pin guides: dashed lines from the selected layer to the screen edges it is pinned to */
+.pin-guide {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+.pin-left,
+.pin-right {
+  top: calc(50% - 4px);
+  border-top: 8px dashed var(--mk-accent);
+}
+.pin-top,
+.pin-bottom {
+  left: calc(50% - 4px);
+  border-left: 8px dashed var(--mk-accent);
+}
+
+/* Pins & sizing (Position & size) */
+.align-grid .mk-btn.is-pinned {
+  background: var(--mk-primary-bg);
+  color: var(--mk-primary-text);
+  box-shadow: var(--mk-primary-shadow);
+}
+.pins {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.seg-row {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.seg-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.seg .mk-tab {
+  font-size: 11px;
+  padding: 5px 2px;
+  white-space: nowrap;
+}
+.btn-grid-4 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+.btn-grid-4 .mk-btn {
+  justify-content: center;
+  white-space: nowrap;
+  padding-inline: 6px;
+}
+.mini-num.is-auto span::after {
+  content: ' · auto';
+  font-weight: 600;
+  opacity: 0.7;
+}
+.mini-num.is-auto .mk-input::placeholder {
+  font-style: italic;
+}
+.stream-sync {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.stream-sync .mk-input {
+  flex: 1;
+  min-width: 0;
+}

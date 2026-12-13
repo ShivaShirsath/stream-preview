@@ -22,7 +22,8 @@ import {
 import { ALL_TYPES, GROUPS, WIDGETS, createAnyLayer, typeInfo } from '../lib/widgets';
 import { lines } from '../lib/widget-fields';
 import { componentName, layerLinks, parseSelection, selectLayers } from '../lib/layer-view';
-import { withFreshIds } from '../lib/layer-ops';
+import { keepPins, repinLayers, withFreshIds } from '../lib/layer-ops';
+import { unpinned } from '../lib/layer-style';
 import { GiveawayControl, QnaControl, WheelControl } from '../components/WidgetControls';
 
 // Live studio panels for the chat games, by the `name` of their { type: 'control' } field.
@@ -408,7 +409,7 @@ function FocusPreview({ config, layer }) {
   const s = Math.min(size.w / layer.w, size.h / layer.h);
   const w = Math.round(layer.w * s);
   const h = Math.round(layer.h * s);
-  const stage = { ...config, canvas: { ...config.canvas, width: layer.w, height: layer.h }, layers: [{ ...layer, x: 0, y: 0, visible: true }] };
+  const stage = { ...config, canvas: { ...config.canvas, width: layer.w, height: layer.h }, layers: [{ ...unpinned(layer, { x: 0, y: 0 }), visible: true }] };
   return (
     <div ref={box} className="focus-stage">
       <div className="stage-frame" style={{ width: w, height: h }}>
@@ -469,6 +470,7 @@ function Inspector({ layer, update, user, canvas, stream, links, actions, index,
           <input className="mk-input" value={layer.name} onChange={(e) => update({ name: e.target.value })} />
         </Field>
         <Toggle label="Visible on stream" checked={layer.visible} onChange={(visible) => update({ visible })} />
+        {!layer.visible && <small className="muted">Hidden on the full overlay. Its own layer page and previews still show it.</small>}
         {actions && <OrderButtons actions={actions} index={index} count={count} />}
         {links && <LayerLinks links={links} />}
       </section>
@@ -736,7 +738,7 @@ export default function Admin({ user, onLogout, theme }) {
 
   const updateLayer = useCallback(
     (id, patch, opts) =>
-      change((c) => ({ ...c, layers: c.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) }), {
+      change((c) => ({ ...c, layers: c.layers.map((l) => (l.id === id ? { ...l, ...keepPins(l, patch) } : l)) }), {
         mergeKey: `${id}:${Object.keys(patch).sort().join()}`,
         ...opts,
       }),
@@ -861,11 +863,40 @@ export default function Admin({ user, onLogout, theme }) {
     window.addEventListener('pointercancel', end);
   };
 
+  // New canvas size: layers pinned right / bottom / centre / fill follow the edges they are pinned to.
+  const resizeCanvas = (c, patch) => {
+    const canvas = { ...c.canvas, ...patch };
+    return { ...c, canvas, layers: repinLayers(c.layers, c.canvas, canvas) };
+  };
+
+  // Sync: copy the overlay's YouTube stream into every layer that has its own video box (live chat,
+  // alerts, goals, stats, polls…), so they all show it.
+  const syncTargets = (c) =>
+    c.layers.filter((l) => l.type === 'chat' || WIDGETS[l.type]?.fields.some((f) => f.key === 'video'));
+  const syncStream = () => {
+    const video = (config.stream?.video || '').trim();
+    if (!video) return notify('Add the YouTube live URL or video ID first');
+    const n = syncTargets(config).length;
+    if (!n) return notify('No layers use a YouTube stream yet');
+    change(
+      (c) => ({
+        ...c,
+        layers: c.layers.map((l) =>
+          l.type === 'chat' ? { ...l, chat: { ...l.chat, video } } : WIDGETS[l.type]?.fields.some((f) => f.key === 'video') ? { ...l, video } : l,
+        ),
+      }),
+      { now: true },
+    );
+    notify(`Synced the stream to ${n} layer${n === 1 ? '' : 's'} · ⌘/Ctrl+Z to undo`);
+  };
+
   // Import: add the layers on top, or replace every layer (optionally taking the file's canvas too).
-  const importLayers = ({ mode, layers, canvas, stream }) => {
+  const importLayers = ({ mode, layers, canvas, fromCanvas, stream }) => {
     change(
       (c) => {
-        const fresh = withFreshIds(layers, mode === 'replace' ? [] : c.layers, false);
+        let fresh = withFreshIds(layers, mode === 'replace' ? [] : c.layers, false);
+        // Kept on this canvas: pinned layers keep their gaps to the right / bottom / centre.
+        if (!canvas && fromCanvas) fresh = repinLayers(fresh, fromCanvas, c.canvas);
         const next = { ...c, layers: (mode === 'replace' ? fresh : [...c.layers, ...fresh]).slice(0, 100) };
         if (canvas) {
           const width = Math.min(CANVAS_MAX, Math.max(CANVAS_MIN, canvas.width));
@@ -1256,8 +1287,8 @@ export default function Admin({ user, onLogout, theme }) {
               ))}
           </ul>
         </section>
-        <Section title="YouTube stream" defaultOpen={false}>
-          <Field label="Live video URL" hint={streamHint(config.stream?.video)}>
+        <Section title="YouTube stream">
+          <Field label="Live video URL or ID" hint={streamHint(config.stream?.video)}>
             <input
               className="mk-input"
               value={config.stream?.video || ''}
@@ -1265,9 +1296,19 @@ export default function Admin({ user, onLogout, theme }) {
               onChange={(e) => change((c) => ({ ...c, stream: { ...c.stream, video: e.target.value } }), { mergeKey: 'stream' })}
             />
           </Field>
+          <button
+            type="button"
+            className="mk-btn mk-btn--sm mk-btn--primary mk-btn--block"
+            disabled={!config.stream?.video?.trim()}
+            onClick={syncStream}
+            title="Copy this URL / ID into the YouTube box of every layer that has one"
+          >
+            ⟳ Sync to all layers ({syncTargets(config).length})
+          </button>
+          <small className="muted">Fills the YouTube URL of the live chat, alerts, goals, stats, polls and every other live layer.</small>
         </Section>
         <Section title="Canvas" defaultOpen={false}>
-          <CanvasSettings canvas={config.canvas} onChange={(patch) => change((c) => ({ ...c, canvas: { ...c.canvas, ...patch } }))} />
+          <CanvasSettings canvas={config.canvas} onChange={(patch) => change((c) => resizeCanvas(c, patch))} />
         </Section>
       </aside>
 

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { Component, useEffect, useRef } from 'react';
 import Lazy from './Lazy';
-import { svgToDataUri } from '../lib/layers';
-import { boxStyle, layerCss } from '../lib/layer-style';
+import { svgSize, svgToDataUri } from '../lib/layers';
+import { boxStyle, fitsHeight, fitsWidth, layerCss, placeStyle } from '../lib/layer-style';
 import { preload } from '../lib/use-lazy';
 import { loadChat, loadWidgets, loadersFor } from '../lib/widget-loaders';
 
@@ -17,13 +17,25 @@ function LayerContent({ layer, editor, stream }) {
       ) : editor ? (
         <div className="layer-empty">🖼️ Add an image URL or upload</div>
       ) : null;
-    case 'svg':
-      // Rendered through <img> so CSS/SMIL animations play but scripts never run.
+    case 'svg': {
+      // Rendered through <img> so CSS/SMIL animations play but scripts never run. The SVG's own size
+      // (width/height or viewBox) gives "fit content" a size: as the aspect ratio when one axis is
+      // fixed, and as the box itself when both axes fit.
+      const size = svgSize(layer.svg);
+      const both = size && fitsWidth(layer) && fitsHeight(layer);
       return layer.svg ? (
-        <img className="layer-media" src={svgToDataUri(layer.svg)} alt="" draggable={false} style={{ objectFit: 'contain', borderRadius: radius }} />
+        <img
+          className="layer-media"
+          src={svgToDataUri(layer.svg)}
+          {...size}
+          alt=""
+          draggable={false}
+          style={{ objectFit: 'contain', borderRadius: radius, ...(both ? { width: size.width, height: size.height } : {}) }}
+        />
       ) : editor ? (
         <div className="layer-empty">✨ Paste SVG code</div>
       ) : null;
+    }
     case 'text':
       return (
         <div
@@ -51,10 +63,43 @@ function LayerContent({ layer, editor, stream }) {
   }
 }
 
+// One layer that throws (a widget bug, odd data from YouTube) hides only itself instead of blanking
+// the whole overlay on stream. It tries again when the layer's settings change.
+class LayerGuard extends Component {
+  state = { failed: false, key: this.props.resetKey };
+  static getDerivedStateFromProps(props, state) {
+    return props.resetKey !== state.key ? { failed: false, key: props.resetKey } : null;
+  }
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err) {
+    console.error('Layer failed to draw:', err);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return this.props.editor ? <div className="layer-empty">⚠️ This layer hit an error. Change a setting to retry.</div> : null;
+  }
+}
+
+// Dashed lines from a selected layer to the screen edges it is pinned to (fill = both edges).
+function PinGuides({ layer, canvas }) {
+  const ax = layer.ax || 'left';
+  const ay = layer.ay || 'top';
+  const right = canvas.width - layer.x - layer.w;
+  const bottom = canvas.height - layer.y - layer.h;
+  const g = [];
+  if ((ax === 'left' || ax === 'fill') && layer.x > 0) g.push(['left', { right: '100%', width: layer.x }]);
+  if ((ax === 'right' || ax === 'fill') && right > 0) g.push(['right', { left: '100%', width: right }]);
+  if ((ay === 'top' || ay === 'fill') && layer.y > 0) g.push(['top', { bottom: '100%', height: layer.y }]);
+  if ((ay === 'bottom' || ay === 'fill') && bottom > 0) g.push(['bottom', { top: '100%', height: bottom }]);
+  return g.map(([side, style]) => <span key={side} className={`pin-guide pin-${side}`} style={style} />);
+}
+
 // .layer (place, size, rotation, flip, opacity, blend) > animation wrappers > .layer-box (background,
 // border, padding, shadow, corner radius and "clip content") > the content. The box sits inside the
 // animations so it moves with the content, and the handles sit outside it so clipping never hides them.
-function LayerBox({ layer, editor, selected, onPointerDown, stream }) {
+function LayerBox({ layer, editor, selected, onPointerDown, stream, canvas }) {
   const a = layer.anim || {};
   const css = layerCss(layer);
   const transform = [
@@ -66,12 +111,9 @@ function LayerBox({ layer, editor, selected, onPointerDown, stream }) {
   return (
     <div
       data-lid={layer.id}
-      className={`layer ${editor ? 'editable' : ''} ${editor && layer.locked ? 'locked' : ''} ${selected ? 'selected' : ''} ${!layer.visible ? 'hidden-layer' : ''}`}
+      className={`layer ${editor ? 'editable' : ''} ${editor && layer.locked ? 'locked' : ''} ${selected ? 'selected' : ''} ${!layer.visible ? 'hidden-layer' : ''} ${fitsWidth(layer) ? 'fit-w' : ''} ${fitsHeight(layer) ? 'fit-h' : ''}`}
       style={{
-        left: layer.x,
-        top: layer.y,
-        width: layer.w,
-        height: layer.h,
+        ...placeStyle(layer, canvas),
         opacity: layer.visible ? layer.opacity : 0.25,
         transform: transform || undefined,
         mixBlendMode: layer.blend && layer.blend !== 'normal' ? layer.blend : undefined,
@@ -87,12 +129,15 @@ function LayerBox({ layer, editor, selected, onPointerDown, stream }) {
           style={{ animationDuration: `${a.duration ?? 0.8}s`, animationDelay: `${a.delay || 0}s` }}
         >
           <div className="fill layer-box" style={boxStyle(layer)}>
-            <LayerContent layer={layer} editor={editor} stream={stream} />
+            <LayerGuard resetKey={layer} editor={editor}>
+              <LayerContent layer={layer} editor={editor} stream={stream} />
+            </LayerGuard>
           </div>
         </div>
       </div>
       {editor && selected && (
         <>
+          <PinGuides layer={layer} canvas={canvas} />
           <span className="layer-label">
             {layer.locked ? '🔒 ' : ''}
             {layer.name}
@@ -116,7 +161,17 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
     if (e.button !== 0) return;
     onSelect?.(layer.id);
     if (layer.locked) return; // locked layers can be picked but not dragged
-    drag.current = { id: layer.id, mode, startX: e.clientX, startY: e.clientY, orig: { x: layer.x, y: layer.y, w: layer.w, h: layer.h }, keepRatio: e.shiftKey };
+    // Resizing starts from the box as drawn (a "fit content" axis has no stored size) and makes the
+    // resized axes fixed. Moving keeps the stored box, so pinned edges move with it.
+    const el = e.currentTarget.closest('.layer');
+    const drawn = el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
+    const orig = mode !== 'move' && drawn ? drawn : { x: layer.x, y: layer.y, w: layer.w, h: layer.h };
+    const fixed = {};
+    if (mode !== 'move') {
+      if (fitsWidth(layer) && /[ew]/.test(mode)) fixed.sw = 'fixed';
+      if (fitsHeight(layer) && /[ns]/.test(mode)) fixed.sh = 'fixed';
+    }
+    drag.current = { id: layer.id, mode, startX: e.clientX, startY: e.clientY, orig, fixed, keepRatio: e.shiftKey };
     e.currentTarget.setPointerCapture?.(e.pointerId);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp, { once: true });
@@ -146,7 +201,7 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
       h = Math.max(20, h);
       if (d.mode.includes('w')) x = o.x + (o.w - w);
       if (d.mode.includes('n')) y = o.y + (o.h - h);
-      next = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+      next = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), ...d.fixed };
     }
     onLayerChange?.(d.id, next);
   };
@@ -169,7 +224,7 @@ export default function OverlayStage({ config, editor = false, scale = 1, select
       onPointerDown={editor ? () => onSelect?.(null) : undefined}
     >
       {layers.map((layer) => (
-        <LayerBox key={layer.id} layer={layer} editor={editor} selected={selectedId === layer.id} onPointerDown={onPointerDown} stream={config.stream} />
+        <LayerBox key={layer.id} layer={layer} editor={editor} selected={selectedId === layer.id} onPointerDown={onPointerDown} stream={config.stream} canvas={config.canvas} />
       ))}
     </div>
   );

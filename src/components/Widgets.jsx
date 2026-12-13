@@ -475,7 +475,8 @@ function EmojiWall({ layer: l, stream, editor }) {
   useEffect(() => {
     if (editor || !feed) return;
     const found = [];
-    for (const m of feed.messages) {
+    // A failed first poll leaves a feed with a status but no messages yet.
+    for (const m of feed.messages || []) {
       if (seen.current.has(m.id)) continue;
       seen.current.add(m.id);
       if (m.backlog || !m.text) continue;

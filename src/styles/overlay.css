@@ -432,3 +432,23 @@ html.overlay-mode #root {
 .chat-minimal .chat-msg.super .chat-text {
   color: #fca5a5;
 }
+/* "Fit content" axes (lib/layer-style.js placeStyle): the box takes its content's size */
+.layer.fit-w > .fill,
+.layer.fit-w .fill,
+.layer.fit-w .layer-box,
+.layer.fit-w .layer-text {
+  width: auto;
+}
+.layer.fit-h > .fill,
+.layer.fit-h .fill,
+.layer.fit-h .layer-box,
+.layer.fit-h .layer-text {
+  height: auto;
+}
+.layer.fit-w .layer-media {
+  width: auto;
+  max-width: none;
+}
+.layer.fit-h .layer-media {
+  height: auto;
+}

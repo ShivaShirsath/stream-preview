@@ -36,7 +36,17 @@ export function alignTo(layer, canvas, spot, margin = 0) {
     bottom: ['bottom', 'center'],
     'bottom-right': ['bottom', 'right'],
   }[spot] || ['middle', 'center'];
-  return { x: Math.round(xs[h]), y: Math.round(ys[v]) };
+  // Also pins those edges (CSS-style: pinning the bottom makes the top auto).
+  return { x: Math.round(xs[h]), y: Math.round(ys[v]), ax: h, ay: v };
+}
+
+// The 3×3 spot a layer is pinned to, or '' when an axis fills the screen.
+export function pinSpot(layer) {
+  const h = layer.ax || 'left';
+  const v = layer.ay || 'top';
+  if (h === 'fill' || v === 'fill') return '';
+  const key = `${v}-${h}`;
+  return { 'top-center': 'top', 'middle-left': 'left', 'middle-center': 'center', 'middle-right': 'right', 'bottom-center': 'bottom' }[key] || key;
 }
 
 // Align on one axis only: x = left | center | right, y = top | middle | bottom.
@@ -44,10 +54,10 @@ export function alignAxis(layer, canvas, axis, where, margin = 0) {
   const m = Number(margin) || 0;
   if (axis === 'x') {
     const W = canvas.width;
-    return { x: Math.round({ left: m, center: (W - layer.w) / 2, right: W - layer.w - m }[where]) };
+    return { x: Math.round({ left: m, center: (W - layer.w) / 2, right: W - layer.w - m }[where]), ax: where };
   }
   const H = canvas.height;
-  return { y: Math.round({ top: m, middle: (H - layer.h) / 2, bottom: H - layer.h - m }[where]) };
+  return { y: Math.round({ top: m, middle: (H - layer.h) / 2, bottom: H - layer.h - m }[where]), ay: where };
 }
 
 // Stretch to the canvas width, height or both, keeping `margin` px from the edges.
@@ -55,9 +65,51 @@ export function fillTo(canvas, what, margin = 0) {
   const m = Math.max(0, Number(margin) || 0);
   const w = Math.max(20, canvas.width - 2 * m);
   const h = Math.max(20, canvas.height - 2 * m);
-  if (what === 'width') return { x: m, w };
-  if (what === 'height') return { y: m, h };
-  return { x: m, y: m, w, h };
+  if (what === 'width') return { x: m, w, ax: 'fill', sw: 'fixed' };
+  if (what === 'height') return { y: m, h, ay: 'fill', sh: 'fixed' };
+  return { x: m, y: m, w, h, ax: 'fill', ay: 'fill', sw: 'fixed', sh: 'fixed' };
+}
+
+// Size to the content on both axes (an axis that fills the screen goes back to its left / top pin).
+export function fitContent(layer, axes = 'both') {
+  const p = {};
+  if (axes !== 'height') Object.assign(p, { sw: 'fit' }, layer.ax === 'fill' ? { ax: 'left' } : {});
+  if (axes !== 'width') Object.assign(p, { sh: 'fit' }, layer.ay === 'fill' ? { ay: 'top' } : {});
+  return p;
+}
+
+// A size change keeps the pinned edge still: right-pinned layers grow to the left, centred ones from
+// the middle. Typing a size on an axis that fills the screen pins it left / top instead.
+export function keepPins(l, patch) {
+  const out = { ...patch };
+  if ('w' in patch && !('x' in patch)) {
+    if (l.ax === 'right') out.x = l.x + l.w - patch.w;
+    else if (l.ax === 'center') out.x = Math.round(l.x + (l.w - patch.w) / 2);
+    else if (l.ax === 'fill' && !('ax' in patch)) out.ax = 'left';
+  }
+  if ('h' in patch && !('y' in patch)) {
+    if (l.ay === 'bottom') out.y = l.y + l.h - patch.h;
+    else if (l.ay === 'middle') out.y = Math.round(l.y + (l.h - patch.h) / 2);
+    else if (l.ay === 'fill' && !('ay' in patch)) out.ay = 'top';
+  }
+  return out;
+}
+
+// Canvas size changed: pinned layers keep their gaps to the pinned edges (fill layers stretch).
+export function repinLayers(layers, from, to) {
+  const dw = to.width - from.width;
+  const dh = to.height - from.height;
+  if (!dw && !dh) return layers;
+  return layers.map((l) => {
+    const p = {};
+    if (l.ax === 'right') p.x = l.x + dw;
+    else if (l.ax === 'center') p.x = Math.round(l.x + dw / 2);
+    else if (l.ax === 'fill') p.w = Math.max(20, l.w + dw);
+    if (l.ay === 'bottom') p.y = l.y + dh;
+    else if (l.ay === 'middle') p.y = Math.round(l.y + dh / 2);
+    else if (l.ay === 'fill') p.h = Math.max(20, l.h + dh);
+    return Object.keys(p).length ? { ...l, ...p } : l;
+  });
 }
 
 // Scale both sides by a factor around the layer's centre.

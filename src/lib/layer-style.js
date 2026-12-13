@@ -47,3 +47,44 @@ export function layerCss(layer) {
   return out.join('\n');
 }
 
+
+// Where a layer sits on the stage. Layers keep a resolved box (x, y, w, h) for the current canvas,
+// plus pins, CSS-style: ax = left | center | right | fill, ay = top | middle | bottom | fill (pinning the
+// bottom makes the top "auto"), and per-axis sizing sw / sh = fixed | fit (fit = the content's size).
+// A fixed axis draws from the box directly; a fit axis lets the browser size the content and keeps the
+// pinned edge where the box puts it: right pin → right gap, center pin → centred, left pin → left gap.
+export const fitsWidth = (l) => l.sw === 'fit' && l.ax !== 'fill';
+export const fitsHeight = (l) => l.sh === 'fit' && l.ay !== 'fill';
+
+export function placeStyle(layer, canvas) {
+  const W = canvas?.width || 0;
+  const H = canvas?.height || 0;
+  const s = {};
+  if (!fitsWidth(layer)) {
+    s.left = layer.x;
+    s.width = layer.w;
+  } else {
+    s.minWidth = 40;
+    if (layer.ax === 'right') s.right = W - layer.x - layer.w;
+    else if (layer.ax === 'center') {
+      // Centred between left/right insets (shifted by the box's offset from the middle).
+      const c = layer.x + layer.w / 2 - W / 2;
+      Object.assign(s, { left: Math.max(0, 2 * c), right: Math.max(0, -2 * c), marginLeft: 'auto', marginRight: 'auto', width: 'fit-content' });
+    } else s.left = layer.x;
+  }
+  if (!fitsHeight(layer)) {
+    s.top = layer.y;
+    s.height = layer.h;
+  } else {
+    s.minHeight = 40;
+    if (layer.ay === 'bottom') s.bottom = H - layer.y - layer.h;
+    else if (layer.ay === 'middle') {
+      const c = layer.y + layer.h / 2 - H / 2;
+      Object.assign(s, { top: Math.max(0, 2 * c), bottom: Math.max(0, -2 * c), marginTop: 'auto', marginBottom: 'auto', height: 'fit-content' });
+    } else s.top = layer.y;
+  }
+  return s;
+}
+
+// The layer drawn on its own (a layer page, the focused panel): fixed box, pinned top-left.
+export const unpinned = (l, box) => ({ ...l, ...box, ax: 'left', ay: 'top', sw: 'fixed', sh: 'fixed' });

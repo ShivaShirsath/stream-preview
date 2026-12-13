@@ -5,12 +5,14 @@
 //   ?layer=live-chat-1  a layer by name (case and dashes ignored) or by id: survives reordering
 //   ?component=liveChat every layer of that kind (liveBadge, dateAndTime, giveaway…)
 //   Several values: ?l=1,3  ·  ?component=liveChat,liveBadge
+//   Picked layers show even when "Visible on stream" is off (that only hides them on the full overlay).
 //
 //   &view=canvas  keep the picked layers where they sit on the full canvas (stack full-size web views)
 //   &mode=…       fluid (one layer: it re-flows to fill the web view, never stretched) · contain ·
 //                 cover · stretch
 //
 // Pure functions, no React: used by pages/Preview.jsx and pages/OverlaySettings.jsx.
+import { unpinned } from './layer-style';
 
 // Friendly component names for ?component= (the internal type names work too).
 export const COMPONENT_NAMES = {
@@ -112,7 +114,9 @@ export function buildView(config, sel, vp) {
   if (!sel.active) {
     if (!mode || mode === 'fluid') mode = FIT_MODES.includes(config.canvas.mode) ? config.canvas.mode : 'stretch';
   } else {
-    const picked = selectLayers(config.layers, sel).filter((l) => l.visible);
+    // A layer page always shows the layers it picks: "Visible on stream" only hides a layer from the
+    // full overlay, so a hidden layer can still be previewed (and run) on its own page.
+    const picked = selectLayers(config.layers, sel).map((l) => (l.visible ? l : { ...l, visible: true }));
     if (!picked.length) return { empty: true };
     if (sel.view === 'canvas') {
       // Same size and place as on the full overlay, with only these layers.
@@ -126,7 +130,7 @@ export function buildView(config, sel, vp) {
       const s = Math.min(vp.w / l.w, vp.h / l.h);
       const w = Math.max(1, Math.round(vp.w / s));
       const h = Math.max(1, Math.round(vp.h / s));
-      stage = { ...config, canvas: { ...config.canvas, width: w, height: h }, layers: [{ ...l, x: 0, y: 0, w, h }] };
+      stage = { ...config, canvas: { ...config.canvas, width: w, height: h }, layers: [unpinned(l, { x: 0, y: 0, w, h })] };
       mode = 'stretch';
     } else {
       // Several layers (or a fixed mode): crop the canvas to the box around them.

@@ -165,3 +165,20 @@ export function parseYouTubeId(input) {
 }
 
 export const svgToDataUri = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg || '')}`;
+
+// Natural size of SVG code (root width/height, else its viewBox), so "fit content" has a size to use:
+// an SVG drawn through <img> without width/height has none of its own.
+export function svgSize(svg) {
+  const root = String(svg || '').match(/<svg\b[^>]*>/i)?.[0] || '';
+  const attr = (n) => root.match(new RegExp(`\\s${n}\\s*=\\s*["']\\s*([\\d.]+)(px)?\\s*["']`, 'i'))?.[1];
+  let w = Number(attr('width'));
+  let h = Number(attr('height'));
+  const vb = root.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+  if (vb && !(w && h)) {
+    const [vw, vh] = [Number(vb[1]), Number(vb[2])];
+    if (w && vw) h = (w * vh) / vw;
+    else if (h && vh) w = (h * vw) / vh;
+    else [w, h] = [vw, vh];
+  }
+  return w > 0 && h > 0 ? { width: Math.round(w), height: Math.round(h) } : null;
+}

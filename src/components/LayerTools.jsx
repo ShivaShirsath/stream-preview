@@ -13,6 +13,8 @@ import {
   download,
   exportDoc,
   fillTo,
+  fitContent,
+  pinSpot,
   normalizeImport,
   parseText,
   scaleBy,
@@ -93,7 +95,7 @@ function ColorOpt({ label, value, onChange, fallback = '#0f0a28', alpha = true }
   );
 }
 
-// Number box with a small label, for tight rows (X, Y, gaps).
+// Number box with a small label, for tight rows (edges, sizes).
 function MiniNum({ label, value, onChange, min, title }) {
   return (
     <label className="mini-num" title={title}>
@@ -103,36 +105,99 @@ function MiniNum({ label, value, onChange, min, title }) {
   );
 }
 
+// An edge or size that may be "auto" (not pinned / sized to content). Auto shows as a placeholder;
+// typing a number pins it.
+function AutoNum({ label, value, auto, hint, onChange, min, title }) {
+  return (
+    <label className={`mini-num ${auto ? 'is-auto' : ''}`} title={title}>
+      <span>{label}</span>
+      <input
+        className="mk-input"
+        type="number"
+        min={min}
+        value={auto ? '' : Number.isFinite(value) ? value : 0}
+        placeholder={auto ? (hint != null ? `auto · ${hint}` : 'auto') : ''}
+        onChange={(e) => e.target.value !== '' && onChange(Number(e.target.value))}
+      />
+    </label>
+  );
+}
+
+// Small segmented control.
+function Seg({ label, value, options, onChange }) {
+  return (
+    <div className="seg-row">
+      <span className="seg-label">{label}</span>
+      <div className="mk-tabs seg" role="group" aria-label={label}>
+        {options.map(([v, text, title]) => (
+          <button key={v} type="button" className={`mk-tab ${value === v ? 'is-active' : ''}`} aria-pressed={value === v} title={title || text} onClick={() => onChange(v)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- arrange ---------- */
 
 export function ArrangeSection({ layer, update, canvas, step, setStep, margin, setMargin }) {
   const [keepRatio, setKeepRatio] = useState(false);
+  const W = canvas.width;
+  const H = canvas.height;
+  const ax = layer.ax || 'left';
+  const ay = layer.ay || 'top';
+  const fitW = layer.sw === 'fit' && ax !== 'fill';
+  const fitH = layer.sh === 'fit' && ay !== 'fill';
   const ratio = layer.w / layer.h || 1;
+  const spot = pinSpot(layer);
   const move = (dx, dy) => update({ x: layer.x + dx * step, y: layer.y + dy * step });
-  const right = canvas.width - layer.x - layer.w;
-  const bottom = canvas.height - layer.y - layer.h;
+  const right = W - layer.x - layer.w;
+  const bottom = H - layer.y - layer.h;
+  const cx = Math.round(layer.x + layer.w / 2 - W / 2);
+  const cy = Math.round(layer.y + layer.h / 2 - H / 2);
+
+  // Edges: typing a number pins that edge (on a filled axis it moves just that edge).
+  const setLeft = (v) => update(ax === 'fill' ? { x: v, w: Math.max(20, layer.x + layer.w - v) } : { ax: 'left', x: v });
+  const setRight = (v) => update(ax === 'fill' ? { w: Math.max(20, W - layer.x - v) } : { ax: 'right', x: W - layer.w - v });
+  const setTop = (v) => update(ay === 'fill' ? { y: v, h: Math.max(20, layer.y + layer.h - v) } : { ay: 'top', y: v });
+  const setBottom = (v) => update(ay === 'fill' ? { h: Math.max(20, H - layer.y - v) } : { ay: 'bottom', y: H - layer.h - v });
+  // Sizes: typing a number makes the axis fixed (pins keep their edge, see keepPins).
   const setW = (w) => {
     w = Math.max(20, Math.round(w));
-    update(keepRatio ? { w, h: Math.max(20, Math.round(w / ratio)) } : { w });
+    update(keepRatio && !fitH ? { w, h: Math.max(20, Math.round(w / ratio)), sw: 'fixed' } : { w, sw: 'fixed' });
   };
   const setH = (h) => {
     h = Math.max(20, Math.round(h));
-    update(keepRatio ? { h, w: Math.max(20, Math.round(h * ratio)) } : { h });
+    update(keepRatio && !fitW ? { h, w: Math.max(20, Math.round(h * ratio)), sh: 'fixed' } : { h, sh: 'fixed' });
   };
+  // Pin changes keep the layer where it is; only which edge stays put changes.
+  const pinX = (v) => update(v === ax ? {} : { ax: v });
+  const pinY = (v) => update(v === ay ? {} : { ay: v });
+  const sizeX = (v) => update(v === 'fill' ? fillTo(canvas, 'width', margin) : { sw: v, ...(ax === 'fill' ? { ax: 'left' } : {}) });
+  const sizeY = (v) => update(v === 'fill' ? fillTo(canvas, 'height', margin) : { sh: v, ...(ay === 'fill' ? { ay: 'top' } : {}) });
   // Pull the layer fully inside the canvas (shrinking it if it is bigger than the canvas).
   const contain = () => {
-    const w = Math.min(layer.w, canvas.width);
-    const h = Math.min(layer.h, canvas.height);
-    update({ w, h, x: Math.min(Math.max(0, layer.x), canvas.width - w), y: Math.min(Math.max(0, layer.y), canvas.height - h) });
+    const w = Math.min(layer.w, W);
+    const h = Math.min(layer.h, H);
+    update({ w, h, x: Math.min(Math.max(0, layer.x), W - w), y: Math.min(Math.max(0, layer.y), H - h) });
   };
   return (
     <Section title="Position & size">
       <div className="arrange">
         <div>
-          <small className="arrange-label">Align to screen</small>
+          <small className="arrange-label">Align & pin to screen</small>
           <div className="align-grid" role="group" aria-label="Align to screen">
-            {ALIGN_SPOTS.map(([spot, label, icon]) => (
-              <button key={spot} type="button" className="mk-btn mk-btn--sm" title={`${label}${margin ? ` (${margin}px margin)` : ''}`} aria-label={label} onClick={() => update(alignTo(layer, canvas, spot, margin))}>
+            {ALIGN_SPOTS.map(([key, label, icon]) => (
+              <button
+                key={key}
+                type="button"
+                className={`mk-btn mk-btn--sm ${spot === key ? 'is-pinned' : ''}`}
+                aria-pressed={spot === key}
+                title={`${label}${margin ? ` (${margin}px margin)` : ''}: moves the layer there and pins those edges`}
+                aria-label={label}
+                onClick={() => update(alignTo(layer, canvas, key, margin))}
+              >
                 {icon}
               </button>
             ))}
@@ -168,41 +233,93 @@ export function ArrangeSection({ layer, update, canvas, step, setStep, margin, s
       <div className="arrange-row">
         <MiniNum label="Margin" value={margin} min={0} onChange={(m) => setMargin(Math.max(0, m))} title="Gap from the screen edge used by Align and Fill" />
         <div className="btn-row tight">
-          <button type="button" className="mk-btn mk-btn--sm" title="Center horizontally" onClick={() => update(alignAxis(layer, canvas, 'x', 'center'))}>
+          <button type="button" className="mk-btn mk-btn--sm" title="Center horizontally and pin to the center" onClick={() => update(alignAxis(layer, canvas, 'x', 'center'))}>
             ↔ Center X
           </button>
-          <button type="button" className="mk-btn mk-btn--sm" title="Center vertically" onClick={() => update(alignAxis(layer, canvas, 'y', 'middle'))}>
+          <button type="button" className="mk-btn mk-btn--sm" title="Center vertically and pin to the middle" onClick={() => update(alignAxis(layer, canvas, 'y', 'middle'))}>
             ↕ Center Y
           </button>
         </div>
       </div>
-      <div className="btn-grid-3">
+
+      <div className="pins">
+        <Seg
+          label="Pin X"
+          value={ax === 'fill' ? '' : ax}
+          onChange={pinX}
+          options={[
+            ['left', '⇤ Left', 'Keep the left gap; right is auto'],
+            ['center', '↔ Center', 'Stay centred; left and right are auto'],
+            ['right', 'Right ⇥', 'Keep the right gap; left is auto'],
+          ]}
+        />
+        <Seg
+          label="Width"
+          value={ax === 'fill' ? 'fill' : fitW ? 'fit' : 'fixed'}
+          onChange={sizeX}
+          options={[
+            ['fixed', 'Fixed', 'Width in pixels'],
+            ['fit', 'Fit content', 'As wide as the content'],
+            ['fill', 'Fill', 'Stretch between the left and right edges (minus the margin)'],
+          ]}
+        />
+        <Seg
+          label="Pin Y"
+          value={ay === 'fill' ? '' : ay}
+          onChange={pinY}
+          options={[
+            ['top', '⤒ Top', 'Keep the top gap; bottom is auto'],
+            ['middle', '↕ Middle', 'Stay centred; top and bottom are auto'],
+            ['bottom', 'Bottom ⤓', 'Keep the bottom gap; top is auto'],
+          ]}
+        />
+        <Seg
+          label="Height"
+          value={ay === 'fill' ? 'fill' : fitH ? 'fit' : 'fixed'}
+          onChange={sizeY}
+          options={[
+            ['fixed', 'Fixed', 'Height in pixels'],
+            ['fit', 'Fit content', 'As tall as the content'],
+            ['fill', 'Fill', 'Stretch between the top and bottom edges (minus the margin)'],
+          ]}
+        />
+      </div>
+
+      <div className="btn-grid-4">
+        <button type="button" className="mk-btn mk-btn--sm" title="Size to the content (width and height)" onClick={() => update(fitContent(layer))}>
+          ⤡ Fit content
+        </button>
         <button type="button" className="mk-btn mk-btn--sm" title="Full screen width" onClick={() => update(fillTo(canvas, 'width', margin))}>
           ⟷ Fill width
         </button>
         <button type="button" className="mk-btn mk-btn--sm" title="Full screen height" onClick={() => update(fillTo(canvas, 'height', margin))}>
           ↕ Fill height
         </button>
-        <button type="button" className="mk-btn mk-btn--sm" title="Cover the whole screen" onClick={() => update(fillTo(canvas, 'both', margin))}>
-          ⛶ Fill screen
+        <button type="button" className="mk-btn mk-btn--sm" title="Cover the whole window / screen" onClick={() => update(fillTo(canvas, 'both', margin))}>
+          ⛶ Fill window
         </button>
-        <button type="button" className="mk-btn mk-btn--sm" title="Shrink by 10% around the centre" onClick={() => update(scaleBy(layer, 0.9))}>
+      </div>
+      <div className="btn-grid-3">
+        <button type="button" className="mk-btn mk-btn--sm" title="Shrink by 10% around the centre" onClick={() => update({ ...scaleBy(layer, 0.9), sw: 'fixed', sh: 'fixed' })}>
           − 10%
         </button>
-        <button type="button" className="mk-btn mk-btn--sm" title="Grow by 10% around the centre" onClick={() => update(scaleBy(layer, 1.1))}>
+        <button type="button" className="mk-btn mk-btn--sm" title="Grow by 10% around the centre" onClick={() => update({ ...scaleBy(layer, 1.1), sw: 'fixed', sh: 'fixed' })}>
           + 10%
         </button>
         <button type="button" className="mk-btn mk-btn--sm" title="Move and shrink so the layer is fully on screen" onClick={contain}>
           ⊡ Keep inside
         </button>
       </div>
+
       <div className="grid-4">
-        <MiniNum label="X" value={layer.x} onChange={(x) => update({ x })} title="Distance from the left edge" />
-        <MiniNum label="Y" value={layer.y} onChange={(y) => update({ y })} title="Distance from the top edge" />
-        <MiniNum label="Right" value={right} onChange={(r) => update({ x: canvas.width - layer.w - r })} title="Distance from the right edge" />
-        <MiniNum label="Bottom" value={bottom} onChange={(b) => update({ y: canvas.height - layer.h - b })} title="Distance from the bottom edge" />
-        <MiniNum label="Width" value={layer.w} min={20} onChange={setW} />
-        <MiniNum label="Height" value={layer.h} min={20} onChange={setH} />
+        <AutoNum label="Left" value={layer.x} auto={ax === 'right' || ax === 'center'} hint={fitW ? null : layer.x} onChange={setLeft} title="Gap from the left edge" />
+        <AutoNum label="Right" value={right} auto={ax === 'left' || ax === 'center'} hint={fitW ? null : right} onChange={setRight} title="Gap from the right edge" />
+        <AutoNum label="Top" value={layer.y} auto={ay === 'bottom' || ay === 'middle'} hint={fitH ? null : layer.y} onChange={setTop} title="Gap from the top edge" />
+        <AutoNum label="Bottom" value={bottom} auto={ay === 'top' || ay === 'middle'} hint={fitH ? null : bottom} onChange={setBottom} title="Gap from the bottom edge" />
+        {ax === 'center' && <MiniNum label="Offset from center X" value={cx} onChange={(v) => update({ x: Math.round(W / 2 + v - layer.w / 2) })} />}
+        {ay === 'middle' && <MiniNum label="Offset from center Y" value={cy} onChange={(v) => update({ y: Math.round(H / 2 + v - layer.h / 2) })} />}
+        <AutoNum label="Width" value={layer.w} auto={fitW} min={20} onChange={setW} title={ax === 'fill' ? 'Typing a width stops filling and pins the left edge' : 'Width in pixels'} />
+        <AutoNum label="Height" value={layer.h} auto={fitH} min={20} onChange={setH} title={ay === 'fill' ? 'Typing a height stops filling and pins the top edge' : 'Height in pixels'} />
       </div>
       <div className="toggle-row">
         <Toggle label="Keep ratio" checked={keepRatio} onChange={setKeepRatio} />
@@ -519,7 +636,7 @@ export function TransferDialog({ open, onClose, config, user, selected, onImport
     onClose();
   };
   const apply = () => {
-    onImport({ mode, layers: pending.layers, canvas: useCanvas ? pending.canvas : null, stream: mode === 'replace' ? pending.stream : null });
+    onImport({ mode, layers: pending.layers, canvas: useCanvas ? pending.canvas : null, fromCanvas: pending.canvas, stream: mode === 'replace' ? pending.stream : null });
     close();
   };
   const canvasDiffers = pending?.canvas && (pending.canvas.width !== config.canvas.width || pending.canvas.height !== config.canvas.height);
